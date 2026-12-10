@@ -30,7 +30,7 @@
 		<java.version>21</java.version>
 		<tomcat.version>11.0.29</tomcat.version>
 		<postgresql.version>42.7.14</postgresql.version>
-		<logback.version>1.5.25</logback.version>
+		<logback.version>1.5.34</logback.version>
 	</properties>
 	<dependencies>
 		<dependency>
