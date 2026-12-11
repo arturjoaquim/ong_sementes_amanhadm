@@ -14,12 +14,6 @@ concurrency:
   group: backend-cicd-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
-  ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY || 'ong-sementes-amanha-prod-backend' }}
-  ECS_CLUSTER: ${{ vars.ECS_CLUSTER || 'ong-sementes-amanha-prod-cluster' }}
-  ECS_SERVICE: ${{ vars.ECS_SERVICE || 'ong-sementes-amanha-prod-backend-service' }}
-
 jobs:
   ci:
     name: Build & Test (Maven)
@@ -49,7 +43,22 @@ jobs:
       contents: read
       id-token: write
 
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+
     steps:
+      - name: Validate required environment configuration
+        run: |
+          for var_name in AWS_REGION ECR_REPOSITORY ECS_CLUSTER ECS_SERVICE; do
+            if [ -z "${!var_name}" ]; then
+              echo "::error::Missing required GitHub environment variable: $var_name"
+              exit 1
+            fi
+          done
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
