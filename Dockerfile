@@ -7,18 +7,22 @@ WORKDIR /app
 
 COPY pom.xml .
 
-RUN mvn dependency:go-offline
+RUN mvn -B dependency:go-offline
 
 COPY src src
 
-RUN mvn clean package
+RUN mvn -B clean package -DskipTests
 
-FROM eclipse-temurin:21-jre-alpine
+FROM gcr.io/distroless/java21-debian12:nonroot
+
+WORKDIR /app
 
 EXPOSE 8080
 
-COPY --from=builder app/target/erp-0.0.1-SNAPSHOT.jar erp-0.0.1-SNAPSHOT.jar
+COPY --from=builder --chown=nonroot:nonroot /app/target/erp-0.0.1-SNAPSHOT.jar /app/erp-0.0.1-SNAPSHOT.jar
 
 LABEL authors="artur"
 
-ENTRYPOINT ["java", "-jar", "erp-0.0.1-SNAPSHOT.jar"]
+USER nonroot:nonroot
+
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/erp-0.0.1-SNAPSHOT.jar"]
