@@ -6,6 +6,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      run_migrations:
+        description: 'Forcar execucao das migrations (Flyway ECS RunTask)'
+        type: boolean
+        default: false
+      skip_deploy:
+        description: 'Pular deploy do ECS Service (rodar apenas migrations)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,12 +25,46 @@ concurrency:
 
 jobs:
   ci:
-    name: Build & Test (Maven)
+    name: Build, Test & Change Detection
     runs-on: ubuntu-latest
+    outputs:
+      migrations_changed: ${{ steps.changes.outputs.migrations_changed }}
+      app_changed: ${{ steps.changes.outputs.app_changed }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect changed paths (migrations vs app)
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "migrations_changed=${{ inputs.run_migrations }}" >> "$GITHUB_OUTPUT"
+            if [ "${{ inputs.skip_deploy }}" = "true" ]; then
+              echo "app_changed=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "app_changed=true" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+
+          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || git diff-tree --no-commit-id --name-only -r HEAD)
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+
+          if echo "$CHANGED_FILES" | grep -q '^src/main/resources/db/migration/'; then
+            echo "migrations_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "migrations_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED_FILES" | grep -v '^src/main/resources/db/migration/' | grep -vE '\.md$' | grep -q .; then
+            echo "app_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app_changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup Java 21 (Temurin)
         uses: actions/setup-java@v4
@@ -33,27 +76,29 @@ jobs:
       - name: Run tests
         run: mvn -B clean test
 
-  deploy:
-    name: Deploy to AWS ECS (Prod)
+  build-and-push:
+    name: Build & Push Image (ECR)
     needs: ci
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (needs.ci.outputs.migrations_changed == 'true' || needs.ci.outputs.app_changed == 'true')
     environment: prod
     permissions:
       contents: read
       id-token: write
+    outputs:
+      image: ${{ steps.build-image.outputs.image }}
 
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
-      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
-      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
-      CONTAINER_NAME: erp_back
 
     steps:
-      - name: Validate required environment configuration
+      - name: Validate required ECR variables
         run: |
-          for var_name in AWS_REGION ECR_REPOSITORY ECS_CLUSTER ECS_SERVICE; do
+          for var_name in AWS_REGION ECR_REPOSITORY; do
             if [ -z "${!var_name}" ]; then
               echo "::error::Missing required GitHub environment variable: $var_name"
               exit 1
@@ -80,9 +125,130 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           IMAGE_URI="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
-          docker build -t "$IMAGE_URI" .
+          docker build --provenance=false -t "$IMAGE_URI" .
           docker push "$IMAGE_URI"
           echo "image=$IMAGE_URI" >> "$GITHUB_OUTPUT"
+
+  migrate:
+    name: Run Database Migrations (ECS RunTask)
+    needs: [ci, build-and-push]
+    runs-on: ubuntu-latest
+    if: >-
+      needs.build-and-push.result == 'success' &&
+      needs.ci.outputs.migrations_changed == 'true'
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      ECS_MIGRATION_TASK_FAMILY: ${{ vars.ECS_MIGRATION_TASK_FAMILY }}
+      CONTAINER_NAME: erp_back
+
+    steps:
+      - name: Validate required ECS variables
+        run: |
+          for var_name in AWS_REGION ECS_CLUSTER ECS_SERVICE ECS_MIGRATION_TASK_FAMILY; do
+            if [ -z "${!var_name}" ]; then
+              echo "::error::Missing required GitHub environment variable: $var_name"
+              exit 1
+            fi
+          done
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Download current Migration Task Definition
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition "$ECS_MIGRATION_TASK_FAMILY" \
+            --query 'taskDefinition' > migration-task-def.json
+
+      - name: Render new Migration Task Definition revision
+        id: migration-task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: migration-task-def.json
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ needs.build-and-push.outputs.image }}
+
+      - name: Register and run Flyway migration task
+        run: |
+          NEW_TASK_DEF_ARN=$(aws ecs register-task-definition \
+            --cli-input-json "file://${{ steps.migration-task-def.outputs.task-definition }}" \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text)
+
+          NET_CONFIG=$(aws ecs describe-services \
+            --cluster "$ECS_CLUSTER" \
+            --services "$ECS_SERVICE" \
+            --query 'services[0].networkConfiguration' \
+            --output json)
+
+          TASK_ARN=$(aws ecs run-task \
+            --cluster "$ECS_CLUSTER" \
+            --launch-type FARGATE \
+            --task-definition "$NEW_TASK_DEF_ARN" \
+            --network-configuration "$NET_CONFIG" \
+            --query 'tasks[0].taskArn' \
+            --output text)
+
+          echo "Migration task started: $TASK_ARN"
+          aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$TASK_ARN"
+
+          EXIT_CODE=$(aws ecs describe-tasks \
+            --cluster "$ECS_CLUSTER" \
+            --tasks "$TASK_ARN" \
+            --query 'tasks[0].containers[0].exitCode' \
+            --output text)
+
+          if [ "$EXIT_CODE" != "0" ]; then
+            echo "::error::Migration task failed with exit code $EXIT_CODE. Check CloudWatch logs under prefix 'migration'."
+            exit 1
+          fi
+          echo "Migration task completed successfully (exitCode=0)."
+
+  deploy:
+    name: Deploy to AWS ECS (Prod)
+    needs: [ci, build-and-push, migrate]
+    runs-on: ubuntu-latest
+    if: >-
+      always() &&
+      needs.build-and-push.result == 'success' &&
+      (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') &&
+      needs.ci.outputs.app_changed == 'true'
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      CONTAINER_NAME: erp_back
+
+    steps:
+      - name: Validate required ECS variables
+        run: |
+          for var_name in AWS_REGION ECS_CLUSTER ECS_SERVICE; do
+            if [ -z "${!var_name}" ]; then
+              echo "::error::Missing required GitHub environment variable: $var_name"
+              exit 1
+            fi
+          done
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Download current ECS Task Definition
         run: |
@@ -101,7 +267,7 @@ jobs:
         with:
           task-definition: task-definition.json
           container-name: ${{ env.CONTAINER_NAME }}
-          image: ${{ steps.build-image.outputs.image }}
+          image: ${{ needs.build-and-push.outputs.image }}
 
       - name: Deploy new Task Definition revision to Amazon ECS
         uses: aws-actions/amazon-ecs-deploy-task-definition@v2
