@@ -137,8 +137,18 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           IMAGE_URI="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
-          docker build --provenance=false -t "$IMAGE_URI" .
-          docker push "$IMAGE_URI"
+          EXISTING_TAG=$(aws ecr batch-get-image \
+            --repository-name "$ECR_REPOSITORY" \
+            --image-ids "imageTag=$IMAGE_TAG" \
+            --query 'images[0].imageId.imageTag' \
+            --output text 2>/dev/null || echo "None")
+
+          if [ "$EXISTING_TAG" = "$IMAGE_TAG" ]; then
+            echo "Image $IMAGE_URI already exists in ECR. Skipping docker build and push."
+          else
+            docker build --provenance=false -t "$IMAGE_URI" .
+            docker push "$IMAGE_URI"
+          fi
           echo "image=$IMAGE_URI" >> "$GITHUB_OUTPUT"
 
   migrate:
