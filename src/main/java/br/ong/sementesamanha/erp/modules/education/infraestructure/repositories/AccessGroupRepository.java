@@ -9,4 +9,6 @@ import java.util.Optional;
 @Repository
 public interface AccessGroupRepository extends JpaRepository<AccessGroup, Long> {
     Optional<AccessGroup> findByName(String name);
+
+    Optional<AccessGroup> findByNameIgnoreCase(String name);
 }

@@ -1,19 +1,20 @@
 package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
 import br.ong.sementesamanha.erp.modules.education.application.dtos.CreateUserDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UpdateUserDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UserDTO;
 import br.ong.sementesamanha.erp.modules.education.application.services.UserService;
-import br.ong.sementesamanha.erp.modules.education.domain.entities.User;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/users")
+@PreAuthorize("hasRole('ADMIN')")
 public class UserController {
 
     private final UserService userService;
@@ -22,10 +23,28 @@ public class UserController {
         this.userService = userService;
     }
 
+    @GetMapping
+    public ResponseEntity<List<UserDTO>> getAll() {
+        return ResponseEntity.ok(userService.findAll());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<UserDTO> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(userService.findById(id));
+    }
+
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> create(@RequestBody CreateUserDTO dto) {
-        User createdUser = userService.create(dto);
-        return ResponseEntity.created(URI.create("/users/" + createdUser.getId())).build();
+    public ResponseEntity<UserDTO> create(@RequestBody CreateUserDTO dto) {
+        UserDTO createdUser = userService.create(dto);
+        return ResponseEntity.created(URI.create("/users/" + createdUser.id())).body(createdUser);
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<UserDTO> update(
+            @PathVariable Long id,
+            @RequestBody UpdateUserDTO dto,
+            Authentication authentication) {
+        String currentUsername = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(userService.update(id, dto, currentUsername));
     }
 }

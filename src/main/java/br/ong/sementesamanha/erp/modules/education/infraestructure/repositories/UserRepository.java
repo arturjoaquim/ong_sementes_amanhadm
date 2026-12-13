@@ -12,4 +12,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     
     Optional<User> findByLogin(String login);
 
+    boolean existsByGroupsId(Long groupId);
+
 }

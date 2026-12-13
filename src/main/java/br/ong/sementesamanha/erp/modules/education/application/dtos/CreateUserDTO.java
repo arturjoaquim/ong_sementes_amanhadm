@@ -5,5 +5,6 @@ import java.util.Set;
 public record CreateUserDTO(
     String login,
     String password,
-    Set<Long> groupIds
+    Set<Long> groupIds,
+    Long employeeId
 ) {}
