@@ -254,8 +254,8 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
       ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
       ECS_SERVICE: ${{ vars.ECS_SERVICE }}
-      DB_APP_SECRET_ARN: ${{ vars.DB_APP_SECRET_ARN }}
-      CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS }}
+      DB_APP_SECRET_ARN: ${{ secrets.DB_APP_SECRET_ARN }}
+      CORS_ALLOWED_ORIGINS: ${{ secrets.CORS_ALLOWED_ORIGINS }}
       CONTAINER_NAME: erp_back
 
     steps:
