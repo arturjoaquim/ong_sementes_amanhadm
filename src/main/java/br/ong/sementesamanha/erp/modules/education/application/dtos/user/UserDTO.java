@@ -5,6 +5,6 @@ import java.util.List;
 public record UserDTO (
         Long id,
         String username,
-        String password,
+        boolean active,
         List<AccessGroupDTO> accessGroups
 ) {}

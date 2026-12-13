@@ -47,7 +47,12 @@ public class AuthService {
 
         User loggedUser = userRepository.findByLogin(dto.login())
                 .orElseThrow(() -> new RuntimeException("User not found after authentication"));
-        loggedUser.setPasswordHash(null);
+        return userMapper.toDTO(loggedUser);
+    }
+
+    public UserDTO getCurrentUser(String login) {
+        User loggedUser = userRepository.findByLogin(login)
+                .orElseThrow(() -> new RuntimeException("User not found: " + login));
         return userMapper.toDTO(loggedUser);
     }
 }

@@ -66,11 +66,12 @@ public class EmployeeService {
             throw new IllegalArgumentException("Position not found with id: " + dto.positionId());
         }
         
-        User systemUser = null;
-        if (dto.systemUserId() != null) {
-            systemUser = userRepository.findById(dto.systemUserId())
-                    .orElseThrow(() -> new IllegalArgumentException("System User not found with id: " + dto.systemUserId()));
+        if (dto.systemUserId() == null) {
+            throw new IllegalArgumentException("É obrigatório vincular um usuário do sistema ao funcionário.");
         }
+
+        User systemUser = userRepository.findById(dto.systemUserId())
+                .orElseThrow(() -> new IllegalArgumentException("System User not found with id: " + dto.systemUserId()));
 
         IndividualPerson person = personMapper.toDomain(dto.person());
         IndividualPerson savedPerson = personService.create(person);

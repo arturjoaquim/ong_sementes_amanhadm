@@ -4,6 +4,7 @@ import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UserDTO
 import br.ong.sementesamanha.erp.modules.education.domain.entities.User;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
 import java.util.stream.Collectors;
 
 @Component
@@ -20,10 +21,10 @@ public class UserMapper {
         return new UserDTO(
                 entity.getId(),
                 entity.getLogin(),
-                null, // Não retornamos a senha no DTO por segurança
+                entity.isActive(),
                 entity.getGroups() != null ? entity.getGroups().stream()
                         .map(accessGroupMapper::toDTO)
-                        .collect(Collectors.toList()) : null
+                        .collect(Collectors.toList()) : Collections.emptyList()
         );
     }
 
@@ -32,8 +33,7 @@ public class UserMapper {
         User entity = new User();
         entity.setId(dto.id());
         entity.setLogin(dto.username());
-        entity.setPasswordHash(dto.password());
-        // Groups devem ser carregados/gerenciados pelo serviço
+        entity.setActive(dto.active());
         return entity;
     }
 }
