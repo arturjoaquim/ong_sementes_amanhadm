@@ -4,11 +4,9 @@ import br.ong.sementesamanha.erp.modules.education.application.dtos.CreateUserDT
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UpdateUserDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UserDTO;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.AccessGroup;
-import br.ong.sementesamanha.erp.modules.education.domain.entities.Employee;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.User;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.UserMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.AccessGroupRepository;
-import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.EmployeeRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -16,9 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -26,7 +22,6 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final AccessGroupRepository accessGroupRepository;
-    private final EmployeeRepository employeeRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final SecurePasswordGenerator passwordGenerator;
@@ -34,14 +29,12 @@ public class UserService {
 
     public UserService(UserRepository userRepository,
                        AccessGroupRepository accessGroupRepository,
-                       EmployeeRepository employeeRepository,
                        UserMapper userMapper,
                        PasswordEncoder passwordEncoder,
                        SecurePasswordGenerator passwordGenerator,
                        EmailService emailService) {
         this.userRepository = userRepository;
         this.accessGroupRepository = accessGroupRepository;
-        this.employeeRepository = employeeRepository;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
         this.passwordGenerator = passwordGenerator;
@@ -50,16 +43,8 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public List<UserDTO> findAll() {
-        Map<Long, Employee> employeeByUserId = employeeRepository.findAll().stream()
-                .filter(emp -> emp.getSystemUser() != null)
-                .collect(Collectors.toMap(
-                        emp -> emp.getSystemUser().getId(),
-                        Function.identity(),
-                        (existing, replacement) -> existing
-                ));
-
         return userRepository.findAll().stream()
-                .map(user -> userMapper.toDTO(user, employeeByUserId.get(user.getId())))
+                .map(userMapper::toDTO)
                 .collect(Collectors.toList());
     }
 
@@ -67,8 +52,7 @@ public class UserService {
     public UserDTO findById(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado com id: " + id));
-        Employee employee = employeeRepository.findBySystemUserId(id).orElse(null);
-        return userMapper.toDTO(user, employee);
+        return userMapper.toDTO(user);
     }
 
     @Transactional
@@ -103,7 +87,7 @@ public class UserService {
         // Envia a senha gerada diretamente para o e-mail do usuário (nunca exposta ao admin)
         emailService.sendUserCredentials(dto.email().trim(), normalizedLogin, generatedPassword);
 
-        return userMapper.toDTO(savedUser, null);
+        return userMapper.toDTO(savedUser);
     }
 
     @Transactional
@@ -134,8 +118,6 @@ public class UserService {
         }
 
         User savedUser = userRepository.save(user);
-        Employee currentLinked = employeeRepository.findBySystemUserId(id).orElse(null);
-
-        return userMapper.toDTO(savedUser, currentLinked);
+        return userMapper.toDTO(savedUser);
     }
 }

@@ -6,7 +6,5 @@ public record UserDTO (
         Long id,
         String username,
         boolean active,
-        List<AccessGroupDTO> accessGroups,
-        Long employeeId,
-        String employeeName
+        List<AccessGroupDTO> accessGroups
 ) {}
