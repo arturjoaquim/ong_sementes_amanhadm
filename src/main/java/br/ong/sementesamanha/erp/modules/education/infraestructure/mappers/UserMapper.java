@@ -26,7 +26,6 @@ public class UserMapper {
         return new UserDTO(
                 entity.getId(),
                 entity.getLogin(),
-                null,
                 entity.isActive(),
                 entity.getGroups() != null ? entity.getGroups().stream()
                         .map(accessGroupMapper::toDTO)
@@ -41,8 +40,7 @@ public class UserMapper {
         User entity = new User();
         entity.setId(dto.id());
         entity.setLogin(dto.username());
-        entity.setPasswordHash(dto.password());
-        // Groups devem ser carregados/gerenciados pelo serviço
+        entity.setActive(dto.active());
         return entity;
     }
 }
