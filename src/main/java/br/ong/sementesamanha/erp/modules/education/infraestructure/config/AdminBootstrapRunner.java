@@ -66,6 +66,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
                     AccessGroup group = new AccessGroup();
                     group.setName("ADMIN");
                     group.setDescription("Administrador do sistema");
+                    group.setCreatedBy(1L);
                     return accessGroupRepository.save(group);
                 });
 
@@ -80,6 +81,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         admin.setLogin(normalizedLogin);
         admin.setPasswordHash(passwordEncoder.encode(rawPassword));
         admin.setActive(true);
+        admin.setCreatedBy(1L);
         admin.setGroups(Set.of(adminGroup));
         userRepository.save(admin);
 
