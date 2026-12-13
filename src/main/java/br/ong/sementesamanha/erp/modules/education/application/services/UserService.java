@@ -82,9 +82,9 @@ public class UserService {
             user.setGroups(new HashSet<>());
         }
 
-        User savedUser = userRepository.save(user);
+        User savedUser = userRepository.saveAndFlush(user);
 
-        // Envia a senha gerada diretamente para o e-mail do usuário (nunca exposta ao admin)
+        // Envia a senha gerada diretamente para o e-mail do usuário apenas após flush bem-sucedido
         emailService.sendUserCredentials(dto.email().trim(), normalizedLogin, generatedPassword);
 
         return userMapper.toDTO(savedUser);
