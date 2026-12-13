@@ -18,7 +18,7 @@ public class EmailService {
     private final boolean mailEnabled;
 
     public EmailService(ObjectProvider<JavaMailSender> mailSenderProvider,
-                        @Value("${app.mail.from:no-reply@sementesdoamanha.org.br}") String fromAddress,
+                        @Value("${app.mail.from:noreply.ajobrsis@gmail.com}") String fromAddress,
                         @Value("${app.mail.enabled:true}") boolean mailEnabled) {
         this.mailSenderProvider = mailSenderProvider;
         this.fromAddress = fromAddress;
