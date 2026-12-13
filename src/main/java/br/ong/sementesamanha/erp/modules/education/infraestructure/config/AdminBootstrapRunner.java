@@ -82,7 +82,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         admin.setPasswordHash(passwordEncoder.encode(rawPassword));
         admin.setActive(true);
         admin.setCreatedBy(1L);
-        admin.setGroups(Set.of(adminGroup));
+        admin.assignGroups(Set.of(adminGroup), 1L);
         userRepository.save(admin);
 
         emailService.sendUserCredentials(bootstrapEmail.trim(), normalizedLogin, rawPassword);
