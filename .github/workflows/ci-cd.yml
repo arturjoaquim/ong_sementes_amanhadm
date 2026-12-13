@@ -254,12 +254,17 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
       ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
       ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      DB_APP_SECRET_ARN: ${{ vars.DB_APP_SECRET_ARN }}
+      CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS }}
       CONTAINER_NAME: erp_back
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Validate required ECS variables
         run: |
-          for var_name in AWS_REGION ECS_CLUSTER ECS_SERVICE; do
+          for var_name in AWS_REGION ECS_CLUSTER ECS_SERVICE DB_APP_SECRET_ARN CORS_ALLOWED_ORIGINS; do
             if [ -z "${!var_name}" ]; then
               echo "::error::Missing required GitHub environment variable: $var_name"
               exit 1
@@ -272,16 +277,11 @@ jobs:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Download current ECS Task Definition
+      - name: Prepare versioned ECS Task Definition (prod)
         run: |
-          TASK_DEF_ARN=$(aws ecs describe-services \
-            --cluster "$ECS_CLUSTER" \
-            --services "$ECS_SERVICE" \
-            --query 'services[0].taskDefinition' \
-            --output text)
-          aws ecs describe-task-definition \
-            --task-definition "$TASK_DEF_ARN" \
-            --query 'taskDefinition' > task-definition.json
+          export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          envsubst '$AWS_ACCOUNT_ID $AWS_REGION $DB_APP_SECRET_ARN $CORS_ALLOWED_ORIGINS' \
+            < .aws/task-definitions/prod/backend.json > task-definition.json
 
       - name: Render new ECS Task Definition revision
         id: task-def
