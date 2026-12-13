@@ -100,18 +100,10 @@ public class UserService {
 
         User savedUser = userRepository.save(user);
 
-        Employee linkedEmployee = null;
-        if (dto.employeeId() != null) {
-            linkedEmployee = employeeRepository.findById(dto.employeeId())
-                    .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado com id: " + dto.employeeId()));
-            linkedEmployee.setSystemUser(savedUser);
-            employeeRepository.save(linkedEmployee);
-        }
-
         // Envia a senha gerada diretamente para o e-mail do usuário (nunca exposta ao admin)
         emailService.sendUserCredentials(dto.email().trim(), normalizedLogin, generatedPassword);
 
-        return userMapper.toDTO(savedUser, linkedEmployee);
+        return userMapper.toDTO(savedUser, null);
     }
 
     @Transactional
@@ -142,25 +134,7 @@ public class UserService {
         }
 
         User savedUser = userRepository.save(user);
-
         Employee currentLinked = employeeRepository.findBySystemUserId(id).orElse(null);
-
-        if (Boolean.TRUE.equals(dto.unlinkEmployee())) {
-            if (currentLinked != null) {
-                currentLinked.setSystemUser(null);
-                employeeRepository.save(currentLinked);
-                currentLinked = null;
-            }
-        } else if (dto.employeeId() != null) {
-            if (currentLinked != null && !currentLinked.getId().equals(dto.employeeId())) {
-                currentLinked.setSystemUser(null);
-                employeeRepository.save(currentLinked);
-            }
-            Employee newLinked = employeeRepository.findById(dto.employeeId())
-                    .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado com id: " + dto.employeeId()));
-            newLinked.setSystemUser(savedUser);
-            currentLinked = employeeRepository.save(newLinked);
-        }
 
         return userMapper.toDTO(savedUser, currentLinked);
     }

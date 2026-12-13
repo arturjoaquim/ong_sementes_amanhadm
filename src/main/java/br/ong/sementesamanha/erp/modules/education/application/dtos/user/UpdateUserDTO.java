@@ -4,7 +4,5 @@ import java.util.Set;
 
 public record UpdateUserDTO(
     Boolean active,
-    Set<Long> groupIds,
-    Long employeeId,
-    Boolean unlinkEmployee
+    Set<Long> groupIds
 ) {}
