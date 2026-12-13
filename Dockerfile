@@ -13,7 +13,7 @@ COPY src src
 
 RUN mvn -B clean package -DskipTests
 
-FROM gcr.io/distroless/java21-debian12:nonroot
+FROM gcr.io/distroless/java21-debian13:nonroot
 
 WORKDIR /app
 
