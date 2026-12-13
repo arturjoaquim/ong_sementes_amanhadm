@@ -4,7 +4,11 @@ import br.ong.sementesamanha.erp.modules.education.domain.entities.base.Auditabl
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "usuarios", schema = "sistema")
@@ -24,12 +28,39 @@ public class User extends Auditable {
     @Column(name = "ativo")
     private boolean active;
 
-    @ManyToMany
-    @JoinTable(
-        name = "usuarios_grupos",
-        schema = "sistema",
-        joinColumns = @JoinColumn(name = "usuario_id"),
-        inverseJoinColumns = @JoinColumn(name = "grupo_id")
-    )
-    private Set<AccessGroup> groups;
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<UserGroup> userGroups = new HashSet<>();
+
+    public Set<AccessGroup> getGroups() {
+        if (userGroups == null) {
+            return Collections.emptySet();
+        }
+        return userGroups.stream()
+                .map(UserGroup::getGroup)
+                .collect(Collectors.toSet());
+    }
+
+    public void setGroups(Set<AccessGroup> groups) {
+        assignGroups(groups, null);
+    }
+
+    public void assignGroups(Set<AccessGroup> groups, Long fallbackCreatedBy) {
+        if (this.userGroups == null) {
+            this.userGroups = new HashSet<>();
+        }
+        Set<AccessGroup> target = groups != null ? groups : Collections.emptySet();
+        Set<Long> targetIds = target.stream().map(AccessGroup::getId).collect(Collectors.toSet());
+
+        this.userGroups.removeIf(ug -> ug.getGroup() == null || !targetIds.contains(ug.getGroup().getId()));
+
+        Set<Long> existingIds = this.userGroups.stream()
+                .map(ug -> ug.getGroup().getId())
+                .collect(Collectors.toSet());
+
+        for (AccessGroup group : target) {
+            if (!existingIds.contains(group.getId())) {
+                this.userGroups.add(new UserGroup(this, group, fallbackCreatedBy));
+            }
+        }
+    }
 }

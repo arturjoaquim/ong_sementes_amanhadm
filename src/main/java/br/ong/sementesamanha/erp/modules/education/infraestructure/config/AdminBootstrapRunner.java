@@ -67,7 +67,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
                     group.setName("ADMIN");
                     group.setDescription("Administrador do sistema");
                     group.setCreatedBy(1L);
-                    return accessGroupRepository.save(group);
+                    return accessGroupRepository.saveAndFlush(group);
                 });
 
         String normalizedLogin = bootstrapLogin.trim();
@@ -82,8 +82,8 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         admin.setPasswordHash(passwordEncoder.encode(rawPassword));
         admin.setActive(true);
         admin.setCreatedBy(1L);
-        admin.setGroups(Set.of(adminGroup));
-        userRepository.save(admin);
+        admin.assignGroups(Set.of(adminGroup), 1L);
+        userRepository.saveAndFlush(admin);
 
         emailService.sendUserCredentials(bootstrapEmail.trim(), normalizedLogin, rawPassword);
         log.info("Administrador inicial '{}' provisionado e credenciais enviadas por e-mail.", normalizedLogin);
