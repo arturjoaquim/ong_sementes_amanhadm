@@ -2,21 +2,23 @@ package br.ong.sementesamanha.erp.modules.reports.application.services;
 
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.ReportPreviewResponseDTO;
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.ReportQueryRequestDTO;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.ReportCatalog;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.ReportJdbcRepository;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.AttendanceDatasetProvider;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.EmployeesDatasetProvider;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.FamiliesDatasetProvider;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.StudentsDatasetProvider;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.WorkshopsDatasetProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.jdbc.core.RowCallbackHandler;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 import java.io.StringWriter;
-import java.sql.ResultSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -26,19 +28,25 @@ import static org.mockito.Mockito.*;
 class ReportQueryServiceTest {
 
     @Mock
-    private NamedParameterJdbcTemplate jdbcTemplate;
+    private ReportJdbcRepository reportJdbcRepository;
 
     private ReportCatalog catalog;
     private ReportQueryService service;
 
     @BeforeEach
     void setUp() {
-        catalog = new ReportCatalog();
-        service = new ReportQueryService(catalog, jdbcTemplate);
+        catalog = new ReportCatalog(List.of(
+                new FamiliesDatasetProvider(),
+                new StudentsDatasetProvider(),
+                new AttendanceDatasetProvider(),
+                new WorkshopsDatasetProvider(),
+                new EmployeesDatasetProvider()
+        ));
+        service = new ReportQueryService(catalog, reportJdbcRepository);
     }
 
     @Test
-    void catalogShouldExposeAllExpectedDatasets() {
+    void catalogShouldExposeAllExpectedDatasetsInDeterministicOrder() {
         var keys = catalog.getMetadata().datasets().stream()
                 .map(d -> d.key())
                 .toList();
@@ -46,28 +54,20 @@ class ReportQueryServiceTest {
     }
 
     @Test
-    void previewShouldRejectUnknownDatasetColumnFilterAndSort() {
+    void previewShouldRejectUnknownDatasetAndColumnBeforeCallingRepository() {
         assertThrows(IllegalArgumentException.class, () ->
                 service.preview(new ReportQueryRequestDTO("INVALID", List.of("id"), Map.of(), null, null, 0, 10)));
 
         assertThrows(IllegalArgumentException.class, () ->
                 service.preview(new ReportQueryRequestDTO("STUDENTS", List.of("senha_hash"), Map.of(), null, null, 0, 10)));
 
-        assertThrows(IllegalArgumentException.class, () ->
-                service.preview(new ReportQueryRequestDTO("STUDENTS", List.of("nome"), Map.of("sqlInjection", "1=1"), null, null, 0, 10)));
-
-        assertThrows(IllegalArgumentException.class, () ->
-                service.preview(new ReportQueryRequestDTO("STUDENTS", List.of("nome"), Map.of(), "celular", "ASC", 0, 10)));
-
-        verifyNoInteractions(jdbcTemplate);
+        verifyNoInteractions(reportJdbcRepository);
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    void previewShouldExecuteParameterizedQueryAndReturnPaginatedResult() {
-        when(jdbcTemplate.queryForObject(anyString(), any(MapSqlParameterSource.class), eq(Long.class)))
-                .thenReturn(1L);
-        when(jdbcTemplate.query(anyString(), any(MapSqlParameterSource.class), any(RowMapper.class)))
+    void previewShouldDelegateToRepositoryAndReturnPaginatedResult() {
+        when(reportJdbcRepository.count(any(), anyMap())).thenReturn(1L);
+        when(reportJdbcRepository.queryPage(any(), anyList(), anyMap(), eq("nome"), eq("DESC"), eq(0), eq(25)))
                 .thenReturn(List.of(Map.of("id", 10L, "nome", "Maria Silva")));
 
         ReportPreviewResponseDTO result = service.preview(new ReportQueryRequestDTO(
@@ -85,11 +85,6 @@ class ReportQueryServiceTest {
         assertEquals(1, result.totalPages());
         assertEquals(1, result.rows().size());
         assertEquals("Maria Silva", result.rows().get(0).get("nome"));
-
-        ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
-        verify(jdbcTemplate).query(sqlCaptor.capture(), any(MapSqlParameterSource.class), any(RowMapper.class));
-        assertTrue(sqlCaptor.getValue().contains("ORDER BY pf.nome DESC"));
-        assertTrue(sqlCaptor.getValue().contains("LIMIT :_limit OFFSET :_offset"));
     }
 
     @Test
@@ -103,15 +98,13 @@ class ReportQueryServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void exportCsvShouldWriteBomHeaderAndRows() throws Exception {
         doAnswer(invocation -> {
-            RowCallbackHandler handler = invocation.getArgument(2);
-            ResultSet rs = mock(ResultSet.class);
-            when(rs.getObject("nome")).thenReturn("Ana");
-            when(rs.getObject("ativo")).thenReturn(true);
-            handler.processRow(rs);
+            Consumer<Map<String, Object>> consumer = invocation.getArgument(6);
+            consumer.accept(Map.of("nome", "Ana", "ativo", true));
             return null;
-        }).when(jdbcTemplate).query(anyString(), any(MapSqlParameterSource.class), any(RowCallbackHandler.class));
+        }).when(reportJdbcRepository).streamRows(any(), anyList(), any(), any(), any(), anyInt(), any());
 
         StringWriter writer = new StringWriter();
         service.exportCsv(

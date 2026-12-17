@@ -4,6 +4,7 @@ import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.Sav
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.SavedReportTemplateDTO;
 import br.ong.sementesamanha.erp.modules.reports.domain.entities.SavedReportTemplate;
 import br.ong.sementesamanha.erp.modules.reports.infraestructure.repositories.SavedReportTemplateRepository;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.ReportCatalog;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;

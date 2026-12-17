@@ -3,6 +3,8 @@ package br.ong.sementesamanha.erp.modules.reports.application.services;
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.SaveReportTemplateRequestDTO;
 import br.ong.sementesamanha.erp.modules.reports.domain.entities.SavedReportTemplate;
 import br.ong.sementesamanha.erp.modules.reports.infraestructure.repositories.SavedReportTemplateRepository;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.ReportCatalog;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.StudentsDatasetProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,7 +30,7 @@ class ReportTemplateServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ReportTemplateService(repository, new ReportCatalog());
+        service = new ReportTemplateService(repository, new ReportCatalog(List.of(new StudentsDatasetProvider())));
     }
 
     @Test

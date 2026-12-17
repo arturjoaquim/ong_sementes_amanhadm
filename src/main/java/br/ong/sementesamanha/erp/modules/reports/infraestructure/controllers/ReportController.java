@@ -6,9 +6,9 @@ import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.Rep
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.ReportQueryRequestDTO;
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.SaveReportTemplateRequestDTO;
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.SavedReportTemplateDTO;
-import br.ong.sementesamanha.erp.modules.reports.application.services.ReportCatalog;
 import br.ong.sementesamanha.erp.modules.reports.application.services.ReportQueryService;
 import br.ong.sementesamanha.erp.modules.reports.application.services.ReportTemplateService;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.ReportCatalog;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
