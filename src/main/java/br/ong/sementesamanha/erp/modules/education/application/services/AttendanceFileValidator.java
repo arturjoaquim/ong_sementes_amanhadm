@@ -43,7 +43,7 @@ public final class AttendanceFileValidator {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O arquivo da lista de presença não pode estar vazio.");
         }
         if (file.getSize() > MAX_FILE_SIZE_BYTES) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O tamanho do arquivo excede o limite máximo de 10 MB.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O arquivo excede o limite máximo de 10 MB.");
         }
 
         String extension = extractExtension(file.getOriginalFilename())
@@ -59,27 +59,27 @@ public final class AttendanceFileValidator {
         if (!expectedMime.equals(normalizedMime)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Tipo MIME inválido ou incompatível com a extensão. Permitidos: application/pdf, image/jpeg, image/png.");
+                    "Tipo de arquivo (MIME) inválido ou incompatível. Formatos permitidos: application/pdf, image/jpeg, image/png.");
         }
 
         byte[] bytes;
         try {
             bytes = file.getBytes();
         } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falha ao ler o arquivo enviado.", e);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Não foi possível ler o arquivo enviado.", e);
         }
 
         if (bytes.length == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O arquivo da lista de presença não pode estar vazio.");
         }
         if (bytes.length > MAX_FILE_SIZE_BYTES) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O tamanho do arquivo excede o limite máximo de 10 MB.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O arquivo excede o limite máximo de 10 MB.");
         }
 
         byte[] expectedMagic = MIME_TO_MAGIC_BYTES.get(expectedMime);
         if (!startsWith(bytes, expectedMagic)) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "O conteúdo do arquivo não corresponde ao tipo de arquivo declarado.");
+                    HttpStatus.BAD_REQUEST, "O conteúdo do arquivo não corresponde ao tipo informado.");
         }
 
         return new ValidatedFile(bytes, expectedMime, extension);

@@ -43,7 +43,7 @@ public class LocalFileStorageService implements FileStorageService {
     @Override
     public String uploadAttendanceList(Long sessionId, MultipartFile file) {
         if (sessionId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O identificador da sessão é obrigatório.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O identificador da sessão não pode ser nulo.");
         }
         AttendanceFileValidator.ValidatedFile validated = AttendanceFileValidator.validate(file);
 
@@ -59,7 +59,7 @@ public class LocalFileStorageService implements FileStorageService {
             return key;
         } catch (IOException e) {
             throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR, "Falha ao armazenar o arquivo da lista de presença localmente.", e);
+                    HttpStatus.INTERNAL_SERVER_ERROR, "Não foi possível salvar o arquivo da lista de presença localmente.", e);
         }
     }
 
@@ -78,7 +78,7 @@ public class LocalFileStorageService implements FileStorageService {
             content = Files.readAllBytes(filePath);
         } catch (IOException e) {
             throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR, "Falha ao ler o arquivo local da lista de presença.", e);
+                    HttpStatus.INTERNAL_SERVER_ERROR, "Não foi possível ler o arquivo da lista de presença no armazenamento local.", e);
         }
 
         String filename = filePath.getFileName().toString();
@@ -105,7 +105,7 @@ public class LocalFileStorageService implements FileStorageService {
     private Path resolveExistingFile(String fileReference) {
         Path path = resolveSafePath(fileReference)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Referência local da lista de presença inválida."));
+                        HttpStatus.BAD_REQUEST, "Referência do arquivo da lista de presença inválida."));
         if (!Files.isRegularFile(path)) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND, "Arquivo da lista de presença não encontrado.");
@@ -148,6 +148,6 @@ public class LocalFileStorageService implements FileStorageService {
             }
         }
         throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Não foi possível determinar o identificador da sessão para gerar o link de download.");
+                HttpStatus.BAD_REQUEST, "Não foi possível identificar a sessão para o download local.");
     }
 }
