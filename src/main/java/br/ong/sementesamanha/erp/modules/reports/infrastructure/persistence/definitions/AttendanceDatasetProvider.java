@@ -17,8 +17,8 @@ public class AttendanceDatasetProvider implements ReportDatasetProvider {
     public DatasetDefinition getDataset() {
         return new DatasetDefinition(
                 DatasetKey.ATTENDANCE,
-                "Frequência em Oficinas",
-                "Registro de presenças e faltas por sessão de oficina",
+                "Sessões de Oficinas",
+                "Registro de sessões, presenças e faltas em oficinas",
                 """
                 FROM academico.oficina_presencas op
                 JOIN academico.oficina_sessoes os ON os.id = op.sessao_oficina_id

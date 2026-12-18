@@ -6,7 +6,6 @@ import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.Repo
 import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.ReportJdbcRepository;
 import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.AttendanceDatasetProvider;
 import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.EmployeesDatasetProvider;
-import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.FamiliesDatasetProvider;
 import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.StudentsDatasetProvider;
 import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.WorkshopsDatasetProvider;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +35,6 @@ class ReportQueryServiceTest {
     @BeforeEach
     void setUp() {
         catalog = new ReportCatalog(List.of(
-                new FamiliesDatasetProvider(),
                 new StudentsDatasetProvider(),
                 new AttendanceDatasetProvider(),
                 new WorkshopsDatasetProvider(),
@@ -47,10 +45,10 @@ class ReportQueryServiceTest {
 
     @Test
     void catalogShouldExposeAllExpectedDatasetsInDeterministicOrder() {
-        var keys = catalog.getMetadata().datasets().stream()
-                .map(d -> d.key())
-                .toList();
-        assertEquals(List.of("STUDENTS", "WORKSHOPS", "ATTENDANCE", "EMPLOYEES", "FAMILIES"), keys);
+        var datasets = catalog.getMetadata().datasets();
+        var keys = datasets.stream().map(d -> d.key()).toList();
+        assertEquals(List.of("STUDENTS", "WORKSHOPS", "ATTENDANCE", "EMPLOYEES"), keys);
+        assertEquals("Sessões de Oficinas", datasets.get(2).label());
     }
 
     @Test

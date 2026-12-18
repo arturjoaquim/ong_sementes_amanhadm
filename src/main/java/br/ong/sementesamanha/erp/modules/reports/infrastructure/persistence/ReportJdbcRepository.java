@@ -7,11 +7,14 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -119,7 +122,7 @@ public class ReportJdbcRepository {
         List<String> predicates = new ArrayList<>();
         for (Map.Entry<String, Object> entry : filters.entrySet()) {
             Object rawValue = entry.getValue();
-            if (rawValue == null || String.valueOf(rawValue).isBlank()) {
+            if (isEmptyFilterValue(rawValue)) {
                 continue;
             }
             FilterDefinition filter = dataset.filters().get(entry.getKey());
@@ -128,8 +131,12 @@ public class ReportJdbcRepository {
                         "Filtro não permitido para " + dataset.key() + ": " + entry.getKey()
                 );
             }
+            Object converted = convertFilterValue(filter, rawValue);
+            if (converted instanceof Collection<?> list && list.isEmpty()) {
+                continue;
+            }
             predicates.add(filter.sqlPredicate());
-            params.addValue(filter.key(), convertFilterValue(filter, rawValue));
+            params.addValue(filter.key(), converted);
         }
         if (predicates.isEmpty()) {
             return "";
@@ -137,26 +144,71 @@ public class ReportJdbcRepository {
         return " WHERE " + String.join(" AND ", predicates);
     }
 
+    private static boolean isEmptyFilterValue(Object rawValue) {
+        if (rawValue == null) {
+            return true;
+        }
+        if (rawValue instanceof Collection<?> collection) {
+            return collection.isEmpty();
+        }
+        return String.valueOf(rawValue).isBlank();
+    }
+
     private static Object convertFilterValue(FilterDefinition filter, Object rawValue) {
-        String str = String.valueOf(rawValue).trim();
         return switch (filter.paramType()) {
-            case STRING_LIKE -> "%" + str + "%";
-            case BOOLEAN -> Boolean.parseBoolean(str);
-            case DATE_FROM, DATE_TO -> {
-                try {
-                    yield LocalDate.parse(str);
-                } catch (DateTimeParseException e) {
-                    throw new IllegalArgumentException("Data inválida para filtro " + filter.key() + ": " + str);
-                }
-            }
-            case LONG_EXACT -> {
-                try {
-                    yield Long.parseLong(str);
-                } catch (NumberFormatException e) {
-                    throw new IllegalArgumentException("Valor numérico inválido para filtro " + filter.key());
-                }
-            }
+            case STRING_LIKE -> "%" + String.valueOf(rawValue).trim() + "%";
+            case BOOLEAN -> Boolean.parseBoolean(String.valueOf(rawValue).trim());
+            case DATE_FROM, DATE_TO -> parseLocalDate(filter.key(), String.valueOf(rawValue).trim());
+            case LONG_EXACT -> parseLong(filter.key(), String.valueOf(rawValue).trim());
+            case LONG_LIST -> parseLongList(filter.key(), rawValue);
+            case INTEGER_GTE, INTEGER_LTE -> parseInteger(filter.key(), String.valueOf(rawValue).trim());
+            case DECIMAL_GTE, DECIMAL_LTE -> parseBigDecimal(filter.key(), String.valueOf(rawValue).trim());
         };
+    }
+
+    private static LocalDate parseLocalDate(String key, String value) {
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Data inválida para filtro " + key + ": " + value);
+        }
+    }
+
+    private static Long parseLong(String key, String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Valor numérico inválido para filtro " + key);
+        }
+    }
+
+    private static Integer parseInteger(String key, String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Valor inteiro inválido para filtro " + key);
+        }
+    }
+
+    private static BigDecimal parseBigDecimal(String key, String value) {
+        try {
+            return new BigDecimal(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Valor decimal inválido para filtro " + key);
+        }
+    }
+
+    private static List<Long> parseLongList(String key, Object rawValue) {
+        if (rawValue instanceof Collection<?> collection) {
+            return collection.stream()
+                    .map(item -> parseLong(key, String.valueOf(item).trim()))
+                    .toList();
+        }
+        return Arrays.stream(String.valueOf(rawValue).split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(s -> parseLong(key, s))
+                .toList();
     }
 
     private static String buildOrderByClause(DatasetDefinition dataset, String sortField, String sortDirection) {

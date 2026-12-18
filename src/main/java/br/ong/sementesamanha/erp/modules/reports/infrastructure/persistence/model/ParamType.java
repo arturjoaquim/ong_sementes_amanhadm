@@ -5,5 +5,10 @@ public enum ParamType {
     BOOLEAN,
     DATE_FROM,
     DATE_TO,
-    LONG_EXACT
+    LONG_EXACT,
+    LONG_LIST,
+    INTEGER_GTE,
+    INTEGER_LTE,
+    DECIMAL_GTE,
+    DECIMAL_LTE
 }

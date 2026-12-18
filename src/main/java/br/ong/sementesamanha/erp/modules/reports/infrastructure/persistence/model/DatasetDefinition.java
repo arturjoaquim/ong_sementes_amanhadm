@@ -1,11 +1,14 @@
 package br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.model;
 
+import br.ong.sementesamanha.erp.modules.education.infraestructure.enums.LookupTypeEnum;
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.DatasetMetadataDTO;
+import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.FilterOptionDTO;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 public record DatasetDefinition(
         DatasetKey datasetKey,
@@ -22,13 +25,21 @@ public record DatasetDefinition(
     }
 
     public DatasetMetadataDTO toMetadata() {
+        return toMetadata(lookupType -> List.of());
+    }
+
+    public DatasetMetadataDTO toMetadata(Function<LookupTypeEnum, List<FilterOptionDTO>> lookupResolver) {
         return new DatasetMetadataDTO(
                 datasetKey.key(),
                 label,
                 description,
                 defaultColumns,
                 columns.values().stream().map(ColumnDefinition::toMetadata).toList(),
-                filters.values().stream().map(FilterDefinition::toMetadata).toList()
+                filters.values().stream()
+                        .map(filter -> filter.toMetadata(
+                                filter.lookupType() != null ? lookupResolver.apply(filter.lookupType()) : List.of()
+                        ))
+                        .toList()
         );
     }
 

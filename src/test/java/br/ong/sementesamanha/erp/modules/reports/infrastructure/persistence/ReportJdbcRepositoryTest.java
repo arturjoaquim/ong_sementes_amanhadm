@@ -61,7 +61,7 @@ class ReportJdbcRepositoryTest {
         var rows = repository.queryPage(
                 studentsDataset,
                 columns,
-                Map.of("nome", "Maria", "ativo", true),
+                Map.of("nome", "Maria", "ativo", true, "niveisEnsinoIds", List.of("1", "2"), "idadeMin", "10"),
                 "nome",
                 "DESC",
                 0,
@@ -74,6 +74,8 @@ class ReportJdbcRepositoryTest {
         assertTrue(sqlCaptor.getValue().contains("WHERE "));
         assertTrue(sqlCaptor.getValue().contains("LOWER(pf.nome) LIKE LOWER(:nome)"));
         assertTrue(sqlCaptor.getValue().contains("a.ativo = :ativo"));
+        assertTrue(sqlCaptor.getValue().contains("esc.nivel_ensino_id IN (:niveisEnsinoIds)"));
+        assertTrue(sqlCaptor.getValue().contains("AGE(CURRENT_DATE, pf.data_nascimento)) >= :idadeMin"));
         assertTrue(sqlCaptor.getValue().contains("ORDER BY pf.nome DESC"));
         assertTrue(sqlCaptor.getValue().contains("LIMIT :_limit OFFSET :_offset"));
     }

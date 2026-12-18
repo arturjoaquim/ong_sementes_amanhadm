@@ -2,6 +2,9 @@ package br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.mod
 
 public enum FilterType {
     STRING,
+    NUMBER,
     DATE,
-    BOOLEAN
+    BOOLEAN,
+    SELECT,
+    MULTI_SELECT
 }

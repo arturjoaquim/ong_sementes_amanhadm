@@ -4,8 +4,7 @@ public enum DatasetKey {
     STUDENTS,
     WORKSHOPS,
     ATTENDANCE,
-    EMPLOYEES,
-    FAMILIES;
+    EMPLOYEES;
 
     public String key() {
         return name();
