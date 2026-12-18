@@ -9,16 +9,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectResponse;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -33,6 +33,7 @@ public class S3StorageService implements FileStorageService {
     private static final Logger log = LoggerFactory.getLogger(S3StorageService.class);
 
     public static final long MAX_FILE_SIZE_BYTES = 10L * 1024L * 1024L;
+    private static final Duration PRESIGNED_URL_DURATION = Duration.ofMinutes(5);
 
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("pdf", "jpg", "jpeg", "png");
 
@@ -55,29 +56,29 @@ public class S3StorageService implements FileStorageService {
             Pattern.compile("^https://([^.]+)\\.s3(?:\\.[^.]+)?\\.amazonaws\\.com/(.+)$");
 
     private final S3Client s3Client;
+    private final S3Presigner s3Presigner;
     private final String bucket;
-    private final String region;
     private final String endpoint;
 
     @Autowired
     public S3StorageService(
             ObjectProvider<S3Client> s3ClientProvider,
+            ObjectProvider<S3Presigner> s3PresignerProvider,
             @Value("${app.s3.attendance-bucket:}") String bucket,
-            @Value("${app.s3.region:us-east-1}") String region,
             @Value("${app.s3.endpoint:}") String endpoint) {
-        this(s3ClientProvider.getIfAvailable(), bucket, region, endpoint);
+        this(s3ClientProvider.getIfAvailable(), s3PresignerProvider.getIfAvailable(), bucket, endpoint);
     }
 
-    public S3StorageService(S3Client s3Client, String bucket, String region, String endpoint) {
+    public S3StorageService(S3Client s3Client, S3Presigner s3Presigner, String bucket, String endpoint) {
         this.s3Client = s3Client;
+        this.s3Presigner = s3Presigner;
         this.bucket = bucket != null ? bucket.trim() : "";
-        this.region = (region != null && !region.isBlank()) ? region.trim() : "us-east-1";
         this.endpoint = endpoint != null ? endpoint.trim() : "";
     }
 
     @Override
     public String uploadAttendanceList(Long sessionId, MultipartFile file) {
-        ensureConfigured();
+        ensureClientConfigured();
         ValidatedFile validated = validateFile(file);
 
         String key = String.format("attendance-lists/sessions/%d/%s.%s",
@@ -95,47 +96,38 @@ public class S3StorageService implements FileStorageService {
                 .build();
 
         s3Client.putObject(request, RequestBody.fromBytes(validated.bytes()));
-
-        if (!endpoint.isBlank()) {
-            return String.format("s3://%s/%s", bucket, key);
-        }
-        return String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, key);
+        return key;
     }
 
     @Override
-    public StoredFile download(String s3Link) {
-        ensureConfigured();
-        S3Location location = parseS3Link(s3Link)
+    public String generateDownloadUrl(String fileReference, String downloadFilename) {
+        ensurePresignerConfigured();
+        S3Location location = parseLocation(fileReference)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Invalid S3 attendance list link"));
+                        HttpStatus.BAD_REQUEST, "Invalid S3 attendance list reference"));
 
-        GetObjectRequest request = GetObjectRequest.builder()
+        String fullFilename = buildDownloadFilename(downloadFilename, location.key());
+
+        GetObjectRequest getRequest = GetObjectRequest.builder()
                 .bucket(location.bucket())
                 .key(location.key())
+                .responseContentDisposition("attachment; filename=\"" + fullFilename + "\"")
                 .build();
 
-        try {
-            ResponseBytes<GetObjectResponse> responseBytes = s3Client.getObjectAsBytes(request);
-            byte[] content = responseBytes.asByteArray();
-            String filename = extractFilename(location.key());
-            String extension = extractExtension(filename).orElse("bin");
-            String contentType = responseBytes.response().contentType();
-            if (contentType == null || contentType.isBlank()) {
-                contentType = EXTENSION_TO_MIME.getOrDefault(extension, "application/octet-stream");
-            }
-            return new StoredFile(content, contentType, extension, filename);
-        } catch (NoSuchKeyException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Attendance list file not found in storage");
-        }
+        GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+                .signatureDuration(PRESIGNED_URL_DURATION)
+                .getObjectRequest(getRequest)
+                .build();
+
+        return s3Presigner.presignGetObject(presignRequest).url().toString();
     }
 
     @Override
-    public void delete(String s3Link) {
-        if (s3Client == null || s3Link == null || s3Link.isBlank()) {
+    public void delete(String fileReference) {
+        if (s3Client == null || fileReference == null || fileReference.isBlank()) {
             return;
         }
-        Optional<S3Location> locationOpt = parseS3Link(s3Link);
+        Optional<S3Location> locationOpt = parseLocation(fileReference);
         if (locationOpt.isEmpty()) {
             return;
         }
@@ -152,20 +144,36 @@ public class S3StorageService implements FileStorageService {
         }
     }
 
-    public Optional<S3Location> parseS3Link(String s3Link) {
-        if (s3Link == null || s3Link.isBlank()) {
+    public Optional<S3Location> parseLocation(String fileReference) {
+        if (fileReference == null || fileReference.isBlank()) {
             return Optional.empty();
         }
-        String trimmed = s3Link.trim();
+        String trimmed = fileReference.trim();
+
         Matcher s3Matcher = S3_URI_PATTERN.matcher(trimmed);
         if (s3Matcher.matches()) {
-            return Optional.of(new S3Location(s3Matcher.group(1), s3Matcher.group(2)));
+            String key = s3Matcher.group(2);
+            return key.contains("..")
+                    ? Optional.empty()
+                    : Optional.of(new S3Location(s3Matcher.group(1), key));
         }
+
         Matcher httpsMatcher = HTTPS_S3_PATTERN.matcher(trimmed);
         if (httpsMatcher.matches()) {
-            return Optional.of(new S3Location(httpsMatcher.group(1), httpsMatcher.group(2)));
+            String key = httpsMatcher.group(2);
+            return key.contains("..")
+                    ? Optional.empty()
+                    : Optional.of(new S3Location(httpsMatcher.group(1), key));
         }
-        return Optional.empty();
+
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("s3://") || lower.startsWith("http://") || lower.startsWith("https://")) {
+            return Optional.empty();
+        }
+        if (trimmed.contains("..") || bucket.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.of(new S3Location(bucket, trimmed));
     }
 
     private ValidatedFile validateFile(MultipartFile file) {
@@ -211,11 +219,28 @@ public class S3StorageService implements FileStorageService {
         return new ValidatedFile(bytes, expectedMime, extension);
     }
 
-    private void ensureConfigured() {
+    private void ensureClientConfigured() {
         if (s3Client == null || bucket.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE, "S3 storage is not configured");
         }
+    }
+
+    private void ensurePresignerConfigured() {
+        if (s3Presigner == null || bucket.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "S3 storage is not configured");
+        }
+    }
+
+    private static String buildDownloadFilename(String downloadFilename, String key) {
+        String baseName = (downloadFilename != null && !downloadFilename.isBlank())
+                ? downloadFilename.trim()
+                : extractFilename(key);
+        return extractExtension(key)
+                .filter(ext -> !baseName.toLowerCase(Locale.ROOT).endsWith("." + ext))
+                .map(ext -> baseName + "." + ext)
+                .orElse(baseName);
     }
 
     private static Optional<String> extractExtension(String filename) {

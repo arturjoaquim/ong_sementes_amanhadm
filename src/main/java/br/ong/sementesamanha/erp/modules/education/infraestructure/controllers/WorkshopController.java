@@ -1,12 +1,10 @@
 package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.*;
-import br.ong.sementesamanha.erp.modules.education.application.services.FileStorageService;
 import br.ong.sementesamanha.erp.modules.education.application.services.WorkshopService;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Workshop;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.WorkshopSession;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.WorkshopMapper;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -66,15 +64,9 @@ public class WorkshopController {
     }
 
     @GetMapping("/sessions/{sessionId}/attendance-list")
-    public ResponseEntity<byte[]> downloadAttendanceList(@PathVariable Long sessionId) {
-        FileStorageService.StoredFile downloaded = service.downloadAttendanceList(sessionId);
-        String filename = String.format("lista-presenca-sessao-%d.%s", sessionId, downloaded.extension());
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(downloaded.contentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .header("X-Content-Type-Options", "nosniff")
-                .body(downloaded.content());
+    public ResponseEntity<AttendanceListDownloadDTO> downloadAttendanceList(@PathVariable Long sessionId) {
+        String url = service.getAttendanceListDownloadUrl(sessionId);
+        return ResponseEntity.ok(new AttendanceListDownloadDTO(url));
     }
 
     @PostMapping("/{workshopId}/enrollments")

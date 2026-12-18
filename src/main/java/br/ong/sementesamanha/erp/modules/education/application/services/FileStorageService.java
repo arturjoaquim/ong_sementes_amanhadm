@@ -10,9 +10,7 @@ public interface FileStorageService {
 
     String uploadAttendanceList(Long sessionId, MultipartFile file);
 
-    StoredFile download(String fileReference);
+    String generateDownloadUrl(String fileReference, String downloadFilename);
 
     void delete(String fileReference);
-
-    record StoredFile(byte[] content, String contentType, String extension, String filename) {}
 }

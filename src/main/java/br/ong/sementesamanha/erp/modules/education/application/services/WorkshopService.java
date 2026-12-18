@@ -12,10 +12,15 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
 public class WorkshopService {
+
+    private static final Pattern HTTPS_S3_PATTERN =
+            Pattern.compile("^https://([^.]+)\\.s3(?:\\.[^.]+)?\\.amazonaws\\.com/(.+)$");
 
     private final WorkshopRepository workshopRepository;
     private final WorkshopSessionRepository sessionRepository;
@@ -117,7 +122,7 @@ public class WorkshopService {
     }
 
     @Transactional(readOnly = true)
-    public FileStorageService.StoredFile downloadAttendanceList(Long sessionId) {
+    public String getAttendanceListDownloadUrl(Long sessionId) {
         WorkshopSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Session not found with id: " + sessionId));
@@ -128,7 +133,18 @@ public class WorkshopService {
                     HttpStatus.NOT_FOUND, "Attendance list not found for session: " + sessionId);
         }
 
-        return fileStorageService.download(link);
+        String trimmed = link.trim();
+        if (isExternalHttpUrl(trimmed)) {
+            return trimmed;
+        }
+
+        return fileStorageService.generateDownloadUrl(trimmed, "lista-presenca-sessao-" + sessionId);
+    }
+
+    private static boolean isExternalHttpUrl(String link) {
+        String lower = link.toLowerCase(Locale.ROOT);
+        boolean isHttp = lower.startsWith("http://") || lower.startsWith("https://");
+        return isHttp && !HTTPS_S3_PATTERN.matcher(link).matches();
     }
 
     @Transactional

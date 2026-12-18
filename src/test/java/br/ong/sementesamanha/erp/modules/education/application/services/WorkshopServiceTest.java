@@ -111,41 +111,72 @@ class WorkshopServiceTest {
     void uploadAttendanceList_uploadsSavesAndDeletesOldLink() {
         WorkshopSession session = new WorkshopSession();
         session.setId(5L);
-        session.setAttendanceListLink("s3://bucket/old.pdf");
+        session.setAttendanceListLink("attendance-lists/sessions/5/old.pdf");
 
         MockMultipartFile file = new MockMultipartFile("file", "lista.pdf", "application/pdf", new byte[]{1, 2, 3});
-        String newLink = "https://bucket.s3.us-east-1.amazonaws.com/attendance-lists/sessions/5/new.pdf";
+        String newKey = "attendance-lists/sessions/5/new.pdf";
 
         when(sessionRepository.findById(5L)).thenReturn(Optional.of(session));
-        when(fileStorageService.uploadAttendanceList(5L, file)).thenReturn(newLink);
+        when(fileStorageService.uploadAttendanceList(5L, file)).thenReturn(newKey);
         when(sessionRepository.save(any(WorkshopSession.class))).thenAnswer(inv -> inv.getArgument(0));
 
         WorkshopSession saved = service.uploadAttendanceList(5L, file);
 
-        assertEquals(newLink, saved.getAttendanceListLink());
+        assertEquals(newKey, saved.getAttendanceListLink());
         verify(sessionRepository).save(session);
-        verify(fileStorageService).delete("s3://bucket/old.pdf");
+        verify(fileStorageService).delete("attendance-lists/sessions/5/old.pdf");
     }
 
     @Test
-    void downloadAttendanceList_returnsDownloadedFile() {
+    void getAttendanceListDownloadUrl_relativeKey_delegatesToFileStorageService() {
         WorkshopSession session = new WorkshopSession();
         session.setId(5L);
-        session.setAttendanceListLink("s3://bucket/attendance-lists/sessions/5/file.pdf");
+        session.setAttendanceListLink("attendance-lists/sessions/5/file.pdf");
 
-        FileStorageService.StoredFile expected = new FileStorageService.StoredFile(
-                new byte[]{1, 2, 3}, "application/pdf", "pdf", "file.pdf");
-
+        String presignedUrl = "https://bucket.s3.us-east-1.amazonaws.com/attendance-lists/sessions/5/file.pdf?X-Amz-Signature=123";
         when(sessionRepository.findById(5L)).thenReturn(Optional.of(session));
-        when(fileStorageService.download(session.getAttendanceListLink())).thenReturn(expected);
+        when(fileStorageService.generateDownloadUrl("attendance-lists/sessions/5/file.pdf", "lista-presenca-sessao-5"))
+                .thenReturn(presignedUrl);
 
-        FileStorageService.StoredFile actual = service.downloadAttendanceList(5L);
+        String actual = service.getAttendanceListDownloadUrl(5L);
 
-        assertSame(expected, actual);
+        assertEquals(presignedUrl, actual);
     }
 
     @Test
-    void downloadAttendanceList_noLink_throwsNotFound() {
+    void getAttendanceListDownloadUrl_legacyS3HttpsUrl_delegatesToFileStorageService() {
+        WorkshopSession session = new WorkshopSession();
+        session.setId(5L);
+        String legacyS3Url = "https://bucket.s3.us-east-1.amazonaws.com/attendance-lists/sessions/5/file.pdf";
+        session.setAttendanceListLink(legacyS3Url);
+
+        String presignedUrl = "https://bucket.s3.us-east-1.amazonaws.com/attendance-lists/sessions/5/file.pdf?X-Amz-Signature=123";
+        when(sessionRepository.findById(5L)).thenReturn(Optional.of(session));
+        when(fileStorageService.generateDownloadUrl(legacyS3Url, "lista-presenca-sessao-5"))
+                .thenReturn(presignedUrl);
+
+        String actual = service.getAttendanceListDownloadUrl(5L);
+
+        assertEquals(presignedUrl, actual);
+    }
+
+    @Test
+    void getAttendanceListDownloadUrl_externalNonS3Url_returnsDirectly() {
+        WorkshopSession session = new WorkshopSession();
+        session.setId(5L);
+        String externalUrl = "https://drive.google.com/file/d/abc/view";
+        session.setAttendanceListLink(externalUrl);
+
+        when(sessionRepository.findById(5L)).thenReturn(Optional.of(session));
+
+        String actual = service.getAttendanceListDownloadUrl(5L);
+
+        assertEquals(externalUrl, actual);
+        verifyNoInteractions(fileStorageService);
+    }
+
+    @Test
+    void getAttendanceListDownloadUrl_noLink_throwsNotFound() {
         WorkshopSession session = new WorkshopSession();
         session.setId(5L);
         session.setAttendanceListLink(null);
@@ -153,7 +184,7 @@ class WorkshopServiceTest {
         when(sessionRepository.findById(5L)).thenReturn(Optional.of(session));
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                () -> service.downloadAttendanceList(5L));
+                () -> service.getAttendanceListDownloadUrl(5L));
 
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
         verifyNoInteractions(fileStorageService);
