@@ -1,5 +1,7 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
+
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.CreateStudentGuardianDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.UpdateStudentGuardianDTO;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.LegalGuardian;
@@ -30,10 +32,10 @@ public class StudentGuardianService {
     @Transactional
     public void addGuardian(Long studentId, CreateStudentGuardianDTO dto) {
         Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new IllegalArgumentException("Student not found with id: " + studentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Estudante não encontrado com o id: " + studentId));
         
         LegalGuardian guardian = legalGuardianRepository.findById(dto.guardianId())
-                .orElseThrow(() -> new IllegalArgumentException("Guardian not found with id: " + dto.guardianId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Responsável legal não encontrado com o id: " + dto.guardianId()));
 
         StudentGuardian sg = new StudentGuardian();
         sg.setId(new StudentGuardianId(studentId, dto.guardianId()));
@@ -47,7 +49,7 @@ public class StudentGuardianService {
     @Transactional
     public void updateGuardian(Long studentId, Long guardianId, UpdateStudentGuardianDTO dto) {
         StudentGuardian sg = studentGuardianRepository.findById(new StudentGuardianId(studentId, guardianId))
-                .orElseThrow(() -> new IllegalArgumentException("StudentGuardian relationship not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Vínculo entre estudante e responsável não encontrado."));
 
         if (dto.kinshipId() != null) {
             sg.setKinshipId(dto.kinshipId());
@@ -60,7 +62,7 @@ public class StudentGuardianService {
     public void removeGuardian(Long studentId, Long guardianId) {
         StudentGuardianId id = new StudentGuardianId(studentId, guardianId);
         if (!studentGuardianRepository.existsById(id)) {
-            throw new IllegalArgumentException("StudentGuardian relationship not found");
+            throw new ResourceNotFoundException("Vínculo entre estudante e responsável não encontrado.");
         }
         studentGuardianRepository.deleteById(id);
     }

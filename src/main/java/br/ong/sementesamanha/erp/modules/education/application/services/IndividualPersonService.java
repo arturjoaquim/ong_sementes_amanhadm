@@ -1,5 +1,7 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
+
 import br.ong.sementesamanha.erp.modules.education.application.dtos.person.IndividualPersonDTO;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.IndividualPerson;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Person;
@@ -32,7 +34,7 @@ public class IndividualPersonService {
     @Transactional
     public IndividualPerson update(Long id, IndividualPersonDTO dto) {
         IndividualPerson existingPerson = repository.findByIdForceLoad(id)
-                .orElseThrow(() -> new IllegalArgumentException("Person not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Pessoa não encontrada com o id: " + id));
 
         mapper.updateDomainFromDto(existingPerson, dto);
         return repository.save(existingPerson);

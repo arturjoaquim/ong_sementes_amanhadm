@@ -1,5 +1,7 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
+
 import br.ong.sementesamanha.erp.modules.education.application.dtos.auth.LoginDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UserDTO;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.User;
@@ -46,13 +48,13 @@ public class AuthService {
         securityContextRepository.saveContext(context, request, response);
 
         User loggedUser = userRepository.findByLogin(dto.login())
-                .orElseThrow(() -> new RuntimeException("User not found after authentication"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado após autenticação."));
         return userMapper.toDTO(loggedUser);
     }
 
     public UserDTO getCurrentUser(String login) {
         User loggedUser = userRepository.findByLogin(login)
-                .orElseThrow(() -> new RuntimeException("User not found: " + login));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado: " + login));
         return userMapper.toDTO(loggedUser);
     }
 }

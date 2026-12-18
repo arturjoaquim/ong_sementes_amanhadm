@@ -1,5 +1,8 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.shared.exceptions.BusinessException;
+import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
+
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.*;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.IndividualPerson;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.LegalGuardian;
@@ -76,12 +79,12 @@ public class StudentService {
         Student savedStudent = studentRepository.save(student);
 
         if (dto.guardians() == null || dto.guardians().isEmpty()) {
-            throw new IllegalArgumentException("Student must have at least one guardian.");
+            throw new BusinessException("O estudante deve possuir pelo menos um responsável legal.");
         }
 
         for (CreateStudentGuardianDTO link : dto.guardians()) {
             LegalGuardian guardian = guardianRepository.findById(link.guardianId())
-                    .orElseThrow(() -> new IllegalArgumentException("Guardian not found with id: " + link.guardianId()));
+                    .orElseThrow(() -> new ResourceNotFoundException("Responsável legal não encontrado com o id: " + link.guardianId()));
             
             StudentGuardian joinEntry = new StudentGuardian();
             joinEntry.setId(new StudentGuardianId(savedStudent.getId(), guardian.getId()));
@@ -98,7 +101,7 @@ public class StudentService {
     @Transactional
     public Student update(Long id, UpdateStudentDTO dto) {
         Student existingStudent = studentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Student not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Estudante não encontrado com o id: " + id));
         
         studentMapper.updateDomainFromDTO(existingStudent,dto);
 
@@ -112,13 +115,13 @@ public class StudentService {
     @Transactional
     public void inactivate(Long id) {
         Student existingStudent = studentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Student not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Estudante não encontrado com o id: " + id));
         existingStudent.setActive(false);
         studentRepository.save(existingStudent);
     }
 
     public Student findById(Long id) {
         return studentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Student not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Estudante não encontrado com o id: " + id));
     }
 }

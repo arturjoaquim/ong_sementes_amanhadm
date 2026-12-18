@@ -1,5 +1,7 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
+
 import br.ong.sementesamanha.erp.modules.education.application.dtos.social.CreateFamilyMemberDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.social.UpdateFamilyMemberDTO;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Family;
@@ -28,7 +30,7 @@ public class FamilyMemberService {
     @Transactional
     public void addMember(Long familyId, CreateFamilyMemberDTO dto) {
         Family family = familyRepository.findById(familyId)
-                .orElseThrow(() -> new IllegalArgumentException("Family not found with id: " + familyId));
+                .orElseThrow(() -> new ResourceNotFoundException("Família não encontrada com o id: " + familyId));
 
         FamilyMember member = mapper.toEntity(dto);
         member.setFamily(family);
@@ -38,7 +40,7 @@ public class FamilyMemberService {
     @Transactional
     public void updateMember(Long memberId, UpdateFamilyMemberDTO dto) {
         FamilyMember member = memberRepository.findById(memberId)
-                .orElseThrow(() -> new IllegalArgumentException("Member not found with id: " + memberId));
+                .orElseThrow(() -> new ResourceNotFoundException("Membro familiar não encontrado com o id: " + memberId));
 
         if (dto.name() != null) member.setName(dto.name());
         if (dto.profession() != null) member.setProfession(dto.profession());
@@ -51,7 +53,7 @@ public class FamilyMemberService {
     @Transactional
     public void removeMember(Long memberId) {
         if (!memberRepository.existsById(memberId)) {
-            throw new IllegalArgumentException("Member not found with id: " + memberId);
+            throw new ResourceNotFoundException("Membro familiar não encontrado com o id: " + memberId);
         }
         memberRepository.deleteById(memberId);
     }
