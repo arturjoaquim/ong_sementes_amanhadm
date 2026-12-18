@@ -43,7 +43,7 @@ public class LocalFileStorageService implements FileStorageService {
     @Override
     public String uploadAttendanceList(Long sessionId, MultipartFile file) {
         if (sessionId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Session id must not be null");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O identificador da sessão é obrigatório.");
         }
         AttendanceFileValidator.ValidatedFile validated = AttendanceFileValidator.validate(file);
 
@@ -51,7 +51,7 @@ public class LocalFileStorageService implements FileStorageService {
                 sessionId, UUID.randomUUID(), validated.extension());
         Path target = resolveSafePath(key)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Invalid local storage path"));
+                        HttpStatus.BAD_REQUEST, "Caminho de armazenamento local inválido."));
 
         try {
             Files.createDirectories(target.getParent());
@@ -59,7 +59,7 @@ public class LocalFileStorageService implements FileStorageService {
             return key;
         } catch (IOException e) {
             throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR, "Failed to store attendance list file locally", e);
+                    HttpStatus.INTERNAL_SERVER_ERROR, "Falha ao armazenar o arquivo da lista de presença localmente.", e);
         }
     }
 
@@ -78,7 +78,7 @@ public class LocalFileStorageService implements FileStorageService {
             content = Files.readAllBytes(filePath);
         } catch (IOException e) {
             throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR, "Failed to read local attendance list file", e);
+                    HttpStatus.INTERNAL_SERVER_ERROR, "Falha ao ler o arquivo local da lista de presença.", e);
         }
 
         String filename = filePath.getFileName().toString();
@@ -105,10 +105,10 @@ public class LocalFileStorageService implements FileStorageService {
     private Path resolveExistingFile(String fileReference) {
         Path path = resolveSafePath(fileReference)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Invalid local attendance list reference"));
+                        HttpStatus.BAD_REQUEST, "Referência local da lista de presença inválida."));
         if (!Files.isRegularFile(path)) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Attendance list file not found");
+                    HttpStatus.NOT_FOUND, "Arquivo da lista de presença não encontrado.");
         }
         return path;
     }
@@ -148,6 +148,6 @@ public class LocalFileStorageService implements FileStorageService {
             }
         }
         throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Could not determine session id for local download URL");
+                HttpStatus.BAD_REQUEST, "Não foi possível determinar o identificador da sessão para gerar o link de download.");
     }
 }
