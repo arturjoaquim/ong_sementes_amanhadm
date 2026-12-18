@@ -37,7 +37,7 @@ class WorkshopServiceTest {
     @Mock private StudentRepository studentRepository;
     @Mock private WorkshopEnrollmentRepository enrollmentRepository;
     @Mock private WorkshopMapper workshopMapper;
-    @Mock private S3StorageService s3StorageService;
+    @Mock private FileStorageService fileStorageService;
 
     private WorkshopService service;
 
@@ -50,7 +50,7 @@ class WorkshopServiceTest {
                 studentRepository,
                 enrollmentRepository,
                 workshopMapper,
-                s3StorageService
+                fileStorageService
         );
     }
 
@@ -117,14 +117,14 @@ class WorkshopServiceTest {
         String newLink = "https://bucket.s3.us-east-1.amazonaws.com/attendance-lists/sessions/5/new.pdf";
 
         when(sessionRepository.findById(5L)).thenReturn(Optional.of(session));
-        when(s3StorageService.uploadAttendanceList(5L, file)).thenReturn(newLink);
+        when(fileStorageService.uploadAttendanceList(5L, file)).thenReturn(newLink);
         when(sessionRepository.save(any(WorkshopSession.class))).thenAnswer(inv -> inv.getArgument(0));
 
         WorkshopSession saved = service.uploadAttendanceList(5L, file);
 
         assertEquals(newLink, saved.getAttendanceListLink());
         verify(sessionRepository).save(session);
-        verify(s3StorageService).delete("s3://bucket/old.pdf");
+        verify(fileStorageService).delete("s3://bucket/old.pdf");
     }
 
     @Test
@@ -133,13 +133,13 @@ class WorkshopServiceTest {
         session.setId(5L);
         session.setAttendanceListLink("s3://bucket/attendance-lists/sessions/5/file.pdf");
 
-        S3StorageService.DownloadedFile expected = new S3StorageService.DownloadedFile(
+        FileStorageService.StoredFile expected = new FileStorageService.StoredFile(
                 new byte[]{1, 2, 3}, "application/pdf", "pdf", "file.pdf");
 
         when(sessionRepository.findById(5L)).thenReturn(Optional.of(session));
-        when(s3StorageService.download(session.getAttendanceListLink())).thenReturn(expected);
+        when(fileStorageService.download(session.getAttendanceListLink())).thenReturn(expected);
 
-        S3StorageService.DownloadedFile actual = service.downloadAttendanceList(5L);
+        FileStorageService.StoredFile actual = service.downloadAttendanceList(5L);
 
         assertSame(expected, actual);
     }
@@ -156,6 +156,6 @@ class WorkshopServiceTest {
                 () -> service.downloadAttendanceList(5L));
 
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
-        verifyNoInteractions(s3StorageService);
+        verifyNoInteractions(fileStorageService);
     }
 }

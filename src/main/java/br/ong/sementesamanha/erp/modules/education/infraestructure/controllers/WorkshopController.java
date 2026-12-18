@@ -1,7 +1,7 @@
 package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.*;
-import br.ong.sementesamanha.erp.modules.education.application.services.S3StorageService;
+import br.ong.sementesamanha.erp.modules.education.application.services.FileStorageService;
 import br.ong.sementesamanha.erp.modules.education.application.services.WorkshopService;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Workshop;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.WorkshopSession;
@@ -67,7 +67,7 @@ public class WorkshopController {
 
     @GetMapping("/sessions/{sessionId}/attendance-list")
     public ResponseEntity<byte[]> downloadAttendanceList(@PathVariable Long sessionId) {
-        S3StorageService.DownloadedFile downloaded = service.downloadAttendanceList(sessionId);
+        FileStorageService.StoredFile downloaded = service.downloadAttendanceList(sessionId);
         String filename = String.format("lista-presenca-sessao-%d.%s", sessionId, downloaded.extension());
 
         return ResponseEntity.ok()

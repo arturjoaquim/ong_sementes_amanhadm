@@ -2,7 +2,7 @@ package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.UpdateWorkshopSessionDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.WorkshopSessionResponseDTO;
-import br.ong.sementesamanha.erp.modules.education.application.services.S3StorageService;
+import br.ong.sementesamanha.erp.modules.education.application.services.FileStorageService;
 import br.ong.sementesamanha.erp.modules.education.application.services.WorkshopService;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.WorkshopSession;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.WorkshopMapper;
@@ -86,7 +86,7 @@ class WorkshopControllerTest {
     @Test
     void downloadAttendanceList_returnsFileWithSecurityHeaders() throws Exception {
         byte[] pdfBytes = "%PDF-1.4\ncontent".getBytes(StandardCharsets.US_ASCII);
-        S3StorageService.DownloadedFile downloaded = new S3StorageService.DownloadedFile(
+        FileStorageService.StoredFile downloaded = new FileStorageService.StoredFile(
                 pdfBytes, "application/pdf", "pdf", "uuid.pdf");
 
         when(workshopService.downloadAttendanceList(5L)).thenReturn(downloaded);

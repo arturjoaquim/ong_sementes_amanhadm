@@ -28,7 +28,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
-public class S3StorageService {
+public class S3StorageService implements FileStorageService {
 
     private static final Logger log = LoggerFactory.getLogger(S3StorageService.class);
 
@@ -75,6 +75,7 @@ public class S3StorageService {
         this.endpoint = endpoint != null ? endpoint.trim() : "";
     }
 
+    @Override
     public String uploadAttendanceList(Long sessionId, MultipartFile file) {
         ensureConfigured();
         ValidatedFile validated = validateFile(file);
@@ -101,7 +102,8 @@ public class S3StorageService {
         return String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, key);
     }
 
-    public DownloadedFile download(String s3Link) {
+    @Override
+    public StoredFile download(String s3Link) {
         ensureConfigured();
         S3Location location = parseS3Link(s3Link)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -121,13 +123,14 @@ public class S3StorageService {
             if (contentType == null || contentType.isBlank()) {
                 contentType = EXTENSION_TO_MIME.getOrDefault(extension, "application/octet-stream");
             }
-            return new DownloadedFile(content, contentType, extension, filename);
+            return new StoredFile(content, contentType, extension, filename);
         } catch (NoSuchKeyException e) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND, "Attendance list file not found in storage");
         }
     }
 
+    @Override
     public void delete(String s3Link) {
         if (s3Client == null || s3Link == null || s3Link.isBlank()) {
             return;
@@ -255,6 +258,4 @@ public class S3StorageService {
     private record ValidatedFile(byte[] bytes, String contentType, String extension) {}
 
     public record S3Location(String bucket, String key) {}
-
-    public record DownloadedFile(byte[] content, String contentType, String extension, String filename) {}
 }

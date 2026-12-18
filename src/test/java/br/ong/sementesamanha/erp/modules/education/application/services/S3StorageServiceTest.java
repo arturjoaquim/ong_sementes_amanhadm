@@ -196,7 +196,7 @@ class S3StorageServiceTest {
         when(s3Client.getObjectAsBytes(any(GetObjectRequest.class)))
                 .thenReturn(ResponseBytes.fromByteArray(s3Response, PDF_BYTES));
 
-        S3StorageService.DownloadedFile downloaded = service.download(
+        FileStorageService.StoredFile downloaded = service.download(
                 "https://test-attendance-bucket.s3.us-east-1.amazonaws.com/attendance-lists/sessions/5/uuid.pdf");
 
         assertArrayEquals(PDF_BYTES, downloaded.content());

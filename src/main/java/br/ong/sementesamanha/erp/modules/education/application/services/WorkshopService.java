@@ -23,7 +23,7 @@ public class WorkshopService {
     private final StudentRepository studentRepository;
     private final WorkshopEnrollmentRepository enrollmentRepository;
     private final WorkshopMapper workshopMapper;
-    private final S3StorageService s3StorageService;
+    private final FileStorageService fileStorageService;
 
     public WorkshopService(WorkshopRepository workshopRepository,
                            WorkshopSessionRepository sessionRepository,
@@ -31,14 +31,14 @@ public class WorkshopService {
                            StudentRepository studentRepository,
                            WorkshopEnrollmentRepository enrollmentRepository,
                            WorkshopMapper workshopMapper,
-                           S3StorageService s3StorageService) {
+                           FileStorageService fileStorageService) {
         this.workshopRepository = workshopRepository;
         this.sessionRepository = sessionRepository;
         this.employeeRepository = employeeRepository;
         this.studentRepository = studentRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.workshopMapper = workshopMapper;
-        this.s3StorageService = s3StorageService;
+        this.fileStorageService = fileStorageService;
     }
 
     @Transactional(readOnly = true)
@@ -107,17 +107,17 @@ public class WorkshopService {
                         HttpStatus.NOT_FOUND, "Session not found with id: " + sessionId));
 
         String oldLink = session.getAttendanceListLink();
-        String newLink = s3StorageService.uploadAttendanceList(sessionId, file);
+        String newLink = fileStorageService.uploadAttendanceList(sessionId, file);
 
         session.setAttendanceListLink(newLink);
         WorkshopSession saved = sessionRepository.save(session);
 
-        s3StorageService.delete(oldLink);
+        fileStorageService.delete(oldLink);
         return saved;
     }
 
     @Transactional(readOnly = true)
-    public S3StorageService.DownloadedFile downloadAttendanceList(Long sessionId) {
+    public FileStorageService.StoredFile downloadAttendanceList(Long sessionId) {
         WorkshopSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Session not found with id: " + sessionId));
@@ -128,7 +128,7 @@ public class WorkshopService {
                     HttpStatus.NOT_FOUND, "Attendance list not found for session: " + sessionId);
         }
 
-        return s3StorageService.download(link);
+        return fileStorageService.download(link);
     }
 
     @Transactional
