@@ -1,10 +1,12 @@
 package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.*;
+import br.ong.sementesamanha.erp.modules.education.application.services.FileStorageService;
 import br.ong.sementesamanha.erp.modules.education.application.services.WorkshopService;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Workshop;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.WorkshopSession;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.WorkshopMapper;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -67,6 +69,25 @@ public class WorkshopController {
     public ResponseEntity<AttendanceListDownloadDTO> downloadAttendanceList(@PathVariable Long sessionId) {
         String url = service.getAttendanceListDownloadUrl(sessionId);
         return ResponseEntity.ok(new AttendanceListDownloadDTO(url));
+    }
+
+    @GetMapping("/sessions/{sessionId}/attendance-list/file")
+    public ResponseEntity<byte[]> downloadLocalAttendanceListFile(@PathVariable Long sessionId) {
+        FileStorageService.StoredFile storedFile = service.readLocalAttendanceList(sessionId);
+        String extSuffix = (storedFile.extension() != null && !storedFile.extension().isBlank())
+                ? "." + storedFile.extension()
+                : "";
+        String filename = "lista-presenca-sessao-" + sessionId + extSuffix;
+
+        MediaType mediaType = (storedFile.contentType() != null && !storedFile.contentType().isBlank())
+                ? MediaType.parseMediaType(storedFile.contentType())
+                : MediaType.APPLICATION_OCTET_STREAM;
+
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(storedFile.content());
     }
 
     @PostMapping("/{workshopId}/enrollments")

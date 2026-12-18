@@ -189,4 +189,38 @@ class WorkshopServiceTest {
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
         verifyNoInteractions(fileStorageService);
     }
+
+    @Test
+    void readLocalAttendanceList_existingFile_returnsStoredFile() {
+        WorkshopSession session = new WorkshopSession();
+        session.setId(5L);
+        session.setAttendanceListLink("attendance-lists/sessions/5/file.pdf");
+
+        FileStorageService.StoredFile storedFile = new FileStorageService.StoredFile(
+                new byte[]{1, 2, 3}, "application/pdf", "pdf", "file.pdf");
+
+        when(sessionRepository.findById(5L)).thenReturn(Optional.of(session));
+        when(fileStorageService.readFile("attendance-lists/sessions/5/file.pdf"))
+                .thenReturn(Optional.of(storedFile));
+
+        FileStorageService.StoredFile actual = service.readLocalAttendanceList(5L);
+
+        assertEquals(storedFile, actual);
+    }
+
+    @Test
+    void readLocalAttendanceList_whenStorageReturnsEmpty_throwsNotFound() {
+        WorkshopSession session = new WorkshopSession();
+        session.setId(5L);
+        session.setAttendanceListLink("attendance-lists/sessions/5/file.pdf");
+
+        when(sessionRepository.findById(5L)).thenReturn(Optional.of(session));
+        when(fileStorageService.readFile("attendance-lists/sessions/5/file.pdf"))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.readLocalAttendanceList(5L));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+    }
 }

@@ -2,6 +2,7 @@ package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.UpdateWorkshopSessionDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.WorkshopSessionResponseDTO;
+import br.ong.sementesamanha.erp.modules.education.application.services.FileStorageService;
 import br.ong.sementesamanha.erp.modules.education.application.services.WorkshopService;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.WorkshopSession;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.WorkshopMapper;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -97,6 +99,32 @@ class WorkshopControllerTest {
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Attendance list not found"));
 
         mockMvc.perform(get("/workshops/sessions/5/attendance-list"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void downloadLocalAttendanceListFile_returnsFileWithSecurityHeaders() throws Exception {
+        byte[] pdfBytes = "%PDF-1.4\ncontent".getBytes(StandardCharsets.US_ASCII);
+        FileStorageService.StoredFile storedFile = new FileStorageService.StoredFile(
+                pdfBytes, "application/pdf", "pdf", "uuid.pdf");
+
+        when(workshopService.readLocalAttendanceList(5L)).thenReturn(storedFile);
+
+        mockMvc.perform(get("/workshops/sessions/5/attendance-list/file"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"lista-presenca-sessao-5.pdf\""))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(content().bytes(pdfBytes));
+    }
+
+    @Test
+    void downloadLocalAttendanceListFile_whenMissing_returns404() throws Exception {
+        when(workshopService.readLocalAttendanceList(5L))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Attendance list file not found"));
+
+        mockMvc.perform(get("/workshops/sessions/5/attendance-list/file"))
                 .andExpect(status().isNotFound());
     }
 }

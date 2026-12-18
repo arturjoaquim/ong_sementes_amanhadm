@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -17,38 +18,21 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
-import java.io.IOException;
 import java.time.Duration;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
+@ConditionalOnProperty(name = "app.storage.provider", havingValue = "s3", matchIfMissing = true)
 public class S3StorageService implements FileStorageService {
 
     private static final Logger log = LoggerFactory.getLogger(S3StorageService.class);
 
-    public static final long MAX_FILE_SIZE_BYTES = 10L * 1024L * 1024L;
+    public static final long MAX_FILE_SIZE_BYTES = AttendanceFileValidator.MAX_FILE_SIZE_BYTES;
     private static final Duration PRESIGNED_URL_DURATION = Duration.ofMinutes(5);
-
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("pdf", "jpg", "jpeg", "png");
-
-    private static final Map<String, String> EXTENSION_TO_MIME = Map.of(
-            "pdf", "application/pdf",
-            "jpg", "image/jpeg",
-            "jpeg", "image/jpeg",
-            "png", "image/png"
-    );
-
-    private static final Map<String, byte[]> MIME_TO_MAGIC_BYTES = Map.of(
-            "application/pdf", new byte[]{0x25, 0x50, 0x44, 0x46, 0x2D},
-            "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF},
-            "image/png", new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}
-    );
 
     private static final Pattern S3_URI_PATTERN =
             Pattern.compile("^s3://([^/]+)/(.+)$");
@@ -79,7 +63,7 @@ public class S3StorageService implements FileStorageService {
     @Override
     public String uploadAttendanceList(Long sessionId, MultipartFile file) {
         ensureClientConfigured();
-        ValidatedFile validated = validateFile(file);
+        AttendanceFileValidator.ValidatedFile validated = AttendanceFileValidator.validate(file);
 
         String key = String.format("attendance-lists/sessions/%d/%s.%s",
                 sessionId, UUID.randomUUID(), validated.extension());
@@ -176,49 +160,6 @@ public class S3StorageService implements FileStorageService {
         return Optional.of(new S3Location(bucket, trimmed));
     }
 
-    private ValidatedFile validateFile(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Attendance list file must not be empty");
-        }
-        if (file.getSize() > MAX_FILE_SIZE_BYTES) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File size exceeds 10MB limit");
-        }
-
-        String extension = extractExtension(file.getOriginalFilename())
-                .filter(ALLOWED_EXTENSIONS::contains)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Invalid file extension. Allowed: .pdf, .jpg, .jpeg, .png"));
-
-        String normalizedMime = normalizeMimeType(file.getContentType());
-        String expectedMime = EXTENSION_TO_MIME.get(extension);
-        if (!expectedMime.equals(normalizedMime)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Invalid or mismatched MIME type. Allowed: application/pdf, image/jpeg, image/png");
-        }
-
-        byte[] bytes;
-        try {
-            bytes = file.getBytes();
-        } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Failed to read uploaded file", e);
-        }
-
-        if (bytes.length == 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Attendance list file must not be empty");
-        }
-        if (bytes.length > MAX_FILE_SIZE_BYTES) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File size exceeds 10MB limit");
-        }
-
-        byte[] expectedMagic = MIME_TO_MAGIC_BYTES.get(expectedMime);
-        if (!startsWith(bytes, expectedMagic)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "File content does not match the declared file type");
-        }
-
-        return new ValidatedFile(bytes, expectedMime, extension);
-    }
-
     private void ensureClientConfigured() {
         if (s3Client == null || bucket.isBlank()) {
             throw new ResponseStatusException(
@@ -237,50 +178,16 @@ public class S3StorageService implements FileStorageService {
         String baseName = (downloadFilename != null && !downloadFilename.isBlank())
                 ? downloadFilename.trim()
                 : extractFilename(key);
-        return extractExtension(key)
+        return AttendanceFileValidator.extractExtension(key)
                 .filter(ext -> !baseName.toLowerCase(Locale.ROOT).endsWith("." + ext))
                 .map(ext -> baseName + "." + ext)
                 .orElse(baseName);
-    }
-
-    private static Optional<String> extractExtension(String filename) {
-        if (filename == null || filename.isBlank()) {
-            return Optional.empty();
-        }
-        int lastDot = filename.lastIndexOf('.');
-        if (lastDot < 0 || lastDot == filename.length() - 1) {
-            return Optional.empty();
-        }
-        return Optional.of(filename.substring(lastDot + 1).toLowerCase(Locale.ROOT));
     }
 
     private static String extractFilename(String key) {
         int lastSlash = key.lastIndexOf('/');
         return (lastSlash >= 0 && lastSlash < key.length() - 1) ? key.substring(lastSlash + 1) : key;
     }
-
-    private static String normalizeMimeType(String contentType) {
-        if (contentType == null) {
-            return "";
-        }
-        int semicolon = contentType.indexOf(';');
-        String base = (semicolon >= 0) ? contentType.substring(0, semicolon) : contentType;
-        return base.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private static boolean startsWith(byte[] content, byte[] prefix) {
-        if (content.length < prefix.length) {
-            return false;
-        }
-        for (int i = 0; i < prefix.length; i++) {
-            if (content[i] != prefix[i]) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private record ValidatedFile(byte[] bytes, String contentType, String extension) {}
 
     public record S3Location(String bucket, String key) {}
 }

@@ -123,6 +123,23 @@ public class WorkshopService {
 
     @Transactional(readOnly = true)
     public String getAttendanceListDownloadUrl(Long sessionId) {
+        String link = findSessionAttendanceListLink(sessionId);
+        if (isExternalHttpUrl(link)) {
+            return link;
+        }
+
+        return fileStorageService.generateDownloadUrl(link, "lista-presenca-sessao-" + sessionId);
+    }
+
+    @Transactional(readOnly = true)
+    public FileStorageService.StoredFile readLocalAttendanceList(Long sessionId) {
+        String link = findSessionAttendanceListLink(sessionId);
+        return fileStorageService.readFile(link)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Attendance list file not found for session: " + sessionId));
+    }
+
+    private String findSessionAttendanceListLink(Long sessionId) {
         WorkshopSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Session not found with id: " + sessionId));
@@ -133,12 +150,7 @@ public class WorkshopService {
                     HttpStatus.NOT_FOUND, "Attendance list not found for session: " + sessionId);
         }
 
-        String trimmed = link.trim();
-        if (isExternalHttpUrl(trimmed)) {
-            return trimmed;
-        }
-
-        return fileStorageService.generateDownloadUrl(trimmed, "lista-presenca-sessao-" + sessionId);
+        return link.trim();
     }
 
     private static boolean isExternalHttpUrl(String link) {
