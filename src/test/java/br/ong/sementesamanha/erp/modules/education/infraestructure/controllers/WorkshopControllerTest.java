@@ -96,10 +96,11 @@ class WorkshopControllerTest {
     @Test
     void downloadAttendanceList_whenMissing_returns404() throws Exception {
         when(workshopService.getAttendanceListDownloadUrl(5L))
-                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Attendance list not found"));
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Lista de presença não encontrada para a sessão: 5"));
 
         mockMvc.perform(get("/workshops/sessions/5/attendance-list"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Lista de presença não encontrada para a sessão: 5"));
     }
 
     @Test
@@ -122,9 +123,10 @@ class WorkshopControllerTest {
     @Test
     void downloadLocalAttendanceListFile_whenMissing_returns404() throws Exception {
         when(workshopService.readLocalAttendanceList(5L))
-                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Attendance list file not found"));
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Arquivo da lista de presença não encontrado para a sessão: 5"));
 
         mockMvc.perform(get("/workshops/sessions/5/attendance-list/file"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Arquivo da lista de presença não encontrado para a sessão: 5"));
     }
 }
