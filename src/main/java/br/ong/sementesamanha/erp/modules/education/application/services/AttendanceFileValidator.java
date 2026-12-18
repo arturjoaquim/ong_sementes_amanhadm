@@ -40,46 +40,46 @@ public final class AttendanceFileValidator {
      */
     public static ValidatedFile validate(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O arquivo da lista de presença não pode estar vazio.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Attendance list file must not be empty");
         }
         if (file.getSize() > MAX_FILE_SIZE_BYTES) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O tamanho do arquivo excede o limite máximo de 10 MB.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File size exceeds 10MB limit");
         }
 
         String extension = extractExtension(file.getOriginalFilename())
                 .filter(ALLOWED_EXTENSIONS::contains)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Extensão de arquivo inválida. Formatos permitidos: .pdf, .jpg, .jpeg, .png."));
+                        HttpStatus.BAD_REQUEST, "Invalid file extension. Allowed: .pdf, .jpg, .jpeg, .png"));
 
         String normalizedMime = normalizeMimeType(file.getContentType());
         String expectedMime = mimeTypeForExtension(extension)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Extensão de arquivo inválida. Formatos permitidos: .pdf, .jpg, .jpeg, .png."));
+                        HttpStatus.BAD_REQUEST, "Invalid file extension. Allowed: .pdf, .jpg, .jpeg, .png"));
 
         if (!expectedMime.equals(normalizedMime)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Tipo MIME inválido ou incompatível com a extensão. Permitidos: application/pdf, image/jpeg, image/png.");
+                    "Invalid or mismatched MIME type. Allowed: application/pdf, image/jpeg, image/png");
         }
 
         byte[] bytes;
         try {
             bytes = file.getBytes();
         } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falha ao ler o arquivo enviado.", e);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Failed to read uploaded file", e);
         }
 
         if (bytes.length == 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O arquivo da lista de presença não pode estar vazio.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Attendance list file must not be empty");
         }
         if (bytes.length > MAX_FILE_SIZE_BYTES) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O tamanho do arquivo excede o limite máximo de 10 MB.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File size exceeds 10MB limit");
         }
 
         byte[] expectedMagic = MIME_TO_MAGIC_BYTES.get(expectedMime);
         if (!startsWith(bytes, expectedMagic)) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "O conteúdo do arquivo não corresponde ao tipo de arquivo declarado.");
+                    HttpStatus.BAD_REQUEST, "File content does not match the declared file type");
         }
 
         return new ValidatedFile(bytes, expectedMime, extension);
