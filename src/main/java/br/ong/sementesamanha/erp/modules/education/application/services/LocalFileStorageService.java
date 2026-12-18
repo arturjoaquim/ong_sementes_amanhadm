@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * Local filesystem implementation of {@link FileStorageService} for development environments.
  */
 @Service
-@ConditionalOnProperty(name = "app.storage.provider", havingValue = "local", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.storage.provider", havingValue = "local")
 public class LocalFileStorageService implements FileStorageService {
 
     private static final Logger log = LoggerFactory.getLogger(LocalFileStorageService.class);

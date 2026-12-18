@@ -26,7 +26,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
-@ConditionalOnProperty(name = "app.storage.provider", havingValue = "s3")
+@ConditionalOnProperty(name = "app.storage.provider", havingValue = "s3", matchIfMissing = true)
 public class S3StorageService implements FileStorageService {
 
     private static final Logger log = LoggerFactory.getLogger(S3StorageService.class);
