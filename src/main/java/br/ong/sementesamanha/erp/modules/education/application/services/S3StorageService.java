@@ -88,7 +88,7 @@ public class S3StorageService implements FileStorageService {
         ensurePresignerConfigured();
         S3Location location = parseLocation(fileReference)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Invalid S3 attendance list reference"));
+                        HttpStatus.BAD_REQUEST, "Referência S3 da lista de presença inválida."));
 
         String fullFilename = buildDownloadFilename(downloadFilename, location.key());
 
@@ -163,14 +163,14 @@ public class S3StorageService implements FileStorageService {
     private void ensureClientConfigured() {
         if (s3Client == null || bucket.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE, "S3 storage is not configured");
+                    HttpStatus.SERVICE_UNAVAILABLE, "O armazenamento S3 não está configurado.");
         }
     }
 
     private void ensurePresignerConfigured() {
         if (s3Presigner == null || bucket.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE, "S3 storage is not configured");
+                    HttpStatus.SERVICE_UNAVAILABLE, "O armazenamento S3 não está configurado.");
         }
     }
 

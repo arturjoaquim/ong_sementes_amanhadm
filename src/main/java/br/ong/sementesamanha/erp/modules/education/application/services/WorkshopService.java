@@ -92,7 +92,7 @@ public class WorkshopService {
     public WorkshopSession updateSession(Long sessionId, UpdateWorkshopSessionDTO dto) {
         WorkshopSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Session not found with id: " + sessionId));
+                        HttpStatus.NOT_FOUND, "Sessão não encontrada para o id: " + sessionId));
 
         if (dto.description() != null && !dto.description().isBlank()) {
             session.setDescription(dto.description());
@@ -109,7 +109,7 @@ public class WorkshopService {
     public WorkshopSession uploadAttendanceList(Long sessionId, MultipartFile file) {
         WorkshopSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Session not found with id: " + sessionId));
+                        HttpStatus.NOT_FOUND, "Sessão não encontrada para o id: " + sessionId));
 
         String oldLink = session.getAttendanceListLink();
         String newLink = fileStorageService.uploadAttendanceList(sessionId, file);
@@ -136,18 +136,18 @@ public class WorkshopService {
         String link = findSessionAttendanceListLink(sessionId);
         return fileStorageService.readFile(link)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Attendance list file not found for session: " + sessionId));
+                        HttpStatus.NOT_FOUND, "Arquivo da lista de presença não encontrado para a sessão: " + sessionId));
     }
 
     private String findSessionAttendanceListLink(Long sessionId) {
         WorkshopSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Session not found with id: " + sessionId));
+                        HttpStatus.NOT_FOUND, "Sessão não encontrada para o id: " + sessionId));
 
         String link = session.getAttendanceListLink();
         if (link == null || link.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Attendance list not found for session: " + sessionId);
+                    HttpStatus.NOT_FOUND, "Lista de presença não encontrada para a sessão: " + sessionId);
         }
 
         return link.trim();
