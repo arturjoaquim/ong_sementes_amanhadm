@@ -10,7 +10,7 @@ public class UserSpecification {
         return (root, query, cb) -> {
             // A verificação do tipo de resultado previne que o fetch seja aplicado em queries de contagem.
             if (query.getResultType() != Long.class && query.getResultType() != long.class) {
-                root.fetch("groups", JoinType.LEFT);
+                root.fetch("userGroups", JoinType.LEFT).fetch("group", JoinType.LEFT);
             }
             return cb.equal(root.get("login"), login);
         };
