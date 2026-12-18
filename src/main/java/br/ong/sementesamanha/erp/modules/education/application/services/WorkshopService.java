@@ -4,10 +4,13 @@ import br.ong.sementesamanha.erp.shared.exceptions.BusinessException;
 import br.ong.sementesamanha.erp.shared.exceptions.ConflictException;
 import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.*;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.*;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.WorkshopMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,10 +54,18 @@ public class WorkshopService {
     }
 
     @Transactional(readOnly = true)
-    public List<WorkshopPreviewResponseDTO> getAllPreviews() {
-        return workshopRepository.findAll().stream()
-                .map(workshopMapper::toPreview)
-                .collect(Collectors.toList());
+    public PagedResponseDTO<WorkshopPreviewResponseDTO> getAllPreviews(Pageable pageable) {
+        Page<WorkshopPreviewResponseDTO> page = workshopRepository.findAll(pageable)
+                .map(workshopMapper::toPreview);
+        return PagedResponseDTO.from(page);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<WorkshopSessionDTO> getWorkshopSessions(Long workshopId, Pageable pageable) {
+        Page<WorkshopSessionDTO> page = sessionRepository
+                .findByWorkshopIdOrderByCreatedAtDesc(workshopId, pageable)
+                .map(workshopMapper::toSessionDTO);
+        return PagedResponseDTO.from(page);
     }
 
     @Transactional(readOnly = true)
