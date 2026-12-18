@@ -57,7 +57,7 @@ public class WorkshopService {
     public WorkshopDetailsResponseDTO findById(Long id) {
         return workshopRepository.findById(id)
                 .map(workshopMapper::toDetails)
-                .orElseThrow(() -> new IllegalArgumentException("Oficina não encontrada com o id: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Workshop not found with id: " + id));
     }
 
     @Transactional
@@ -72,10 +72,10 @@ public class WorkshopService {
     @Transactional
     public WorkshopSession createSession(CreateWorkshopSessionDTO dto) {
         Workshop workshop = workshopRepository.findById(dto.workshopId())
-                .orElseThrow(() -> new IllegalArgumentException("Oficina não encontrada com o id: " + dto.workshopId()));
+                .orElseThrow(() -> new IllegalArgumentException("Workshop not found with id: " + dto.workshopId()));
 
         Employee educator = employeeRepository.findById(dto.responsibleEducatorId())
-                .orElseThrow(() -> new IllegalArgumentException("Educador não encontrado com o id: " + dto.responsibleEducatorId()));
+                .orElseThrow(() -> new IllegalArgumentException("Educator not found with id: " + dto.responsibleEducatorId()));
 
         WorkshopSession session = new WorkshopSession();
         session.setWorkshop(workshop);
@@ -92,7 +92,7 @@ public class WorkshopService {
     public WorkshopSession updateSession(Long sessionId, UpdateWorkshopSessionDTO dto) {
         WorkshopSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Sessão não encontrada com o id: " + sessionId));
+                        HttpStatus.NOT_FOUND, "Session not found with id: " + sessionId));
 
         if (dto.description() != null && !dto.description().isBlank()) {
             session.setDescription(dto.description());
@@ -109,7 +109,7 @@ public class WorkshopService {
     public WorkshopSession uploadAttendanceList(Long sessionId, MultipartFile file) {
         WorkshopSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Sessão não encontrada com o id: " + sessionId));
+                        HttpStatus.NOT_FOUND, "Session not found with id: " + sessionId));
 
         String oldLink = session.getAttendanceListLink();
         String newLink = fileStorageService.uploadAttendanceList(sessionId, file);
@@ -136,18 +136,18 @@ public class WorkshopService {
         String link = findSessionAttendanceListLink(sessionId);
         return fileStorageService.readFile(link)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Arquivo da lista de presença não encontrado para a sessão: " + sessionId));
+                        HttpStatus.NOT_FOUND, "Attendance list file not found for session: " + sessionId));
     }
 
     private String findSessionAttendanceListLink(Long sessionId) {
         WorkshopSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Sessão não encontrada com o id: " + sessionId));
+                        HttpStatus.NOT_FOUND, "Session not found with id: " + sessionId));
 
         String link = session.getAttendanceListLink();
         if (link == null || link.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Lista de presença não encontrada para a sessão: " + sessionId);
+                    HttpStatus.NOT_FOUND, "Attendance list not found for session: " + sessionId);
         }
 
         return link.trim();
@@ -162,13 +162,13 @@ public class WorkshopService {
     @Transactional
     public void enrollStudent(Long workshopId, Long studentId) {
         Workshop workshop = workshopRepository.findById(workshopId)
-                .orElseThrow(() -> new IllegalArgumentException("Oficina não encontrada com o id: " + workshopId));
+                .orElseThrow(() -> new IllegalArgumentException("Workshop not found with id: " + workshopId));
 
         Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new IllegalArgumentException("Estudante não encontrado com o id: " + studentId));
+                .orElseThrow(() -> new IllegalArgumentException("Student not found with id: " + studentId));
 
         if (enrollmentRepository.findByStudentIdAndWorkshopId(studentId, workshopId).isPresent()) {
-            throw new IllegalArgumentException("Estudante já está matriculado nesta oficina.");
+            throw new IllegalArgumentException("Student already enrolled in this workshop");
         }
 
         WorkshopEnrollment enrollment = new WorkshopEnrollment();
@@ -180,7 +180,7 @@ public class WorkshopService {
     @Transactional
     public void unenrollStudent(Long workshopId, Long studentId) {
         WorkshopEnrollment enrollment = enrollmentRepository.findByStudentIdAndWorkshopId(studentId, workshopId)
-                .orElseThrow(() -> new IllegalArgumentException("Matrícula não encontrada."));
+                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found"));
 
         enrollmentRepository.delete(enrollment);
     }
@@ -188,7 +188,7 @@ public class WorkshopService {
     @Transactional
     public void updateSessionPresences(Long sessionId, List<Long> studentIds) {
         WorkshopSession session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Sessão não encontrada com o id: " + sessionId));
+                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
 
         // Limpar presenças existentes (ou atualizar, mas limpar e recriar é mais simples para lista completa)
         session.getParticipants().clear();
@@ -196,7 +196,7 @@ public class WorkshopService {
         if (studentIds != null) {
             for (Long studentId : studentIds) {
                 WorkshopEnrollment enrollment = enrollmentRepository.findByStudentIdAndWorkshopId(studentId, session.getWorkshop().getId())
-                        .orElseThrow(() -> new IllegalArgumentException("Estudante não está matriculado nesta oficina (id: " + studentId + ")."));
+                        .orElseThrow(() -> new IllegalArgumentException("Student not enrolled in workshop: " + studentId));
 
                 WorkshopPresence presence = new WorkshopPresence();
                 presence.setWorkshopEnrollment(enrollment);
@@ -217,7 +217,7 @@ public class WorkshopService {
                     existing.setActive(workshop.active());
                     return workshopRepository.save(existing);
                 })
-                .orElseThrow(() -> new RuntimeException("Oficina não encontrada com o id: " + id));
+                .orElseThrow(() -> new RuntimeException("Workshop not found with id " + id));
     }
 
     @Transactional
@@ -249,7 +249,7 @@ public class WorkshopService {
         return enrollmentRepository.findByStudentIdAndWorkshopId(studentId, workshop.getId())
                 .orElseGet(() -> {
                     Student student = studentRepository.findById(studentId)
-                            .orElseThrow(() -> new IllegalArgumentException("Estudante não encontrado com o id: " + studentId));
+                            .orElseThrow(() -> new IllegalArgumentException("Student not found with id: " + studentId));
 
                     WorkshopEnrollment newEnrollment = new WorkshopEnrollment();
                     newEnrollment.setStudent(student);

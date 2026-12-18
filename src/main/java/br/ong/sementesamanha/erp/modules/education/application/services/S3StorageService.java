@@ -26,7 +26,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
-@ConditionalOnProperty(name = "app.storage.provider", havingValue = "s3", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.storage.provider", havingValue = "s3")
 public class S3StorageService implements FileStorageService {
 
     private static final Logger log = LoggerFactory.getLogger(S3StorageService.class);
@@ -88,7 +88,7 @@ public class S3StorageService implements FileStorageService {
         ensurePresignerConfigured();
         S3Location location = parseLocation(fileReference)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Referência S3 da lista de presença inválida."));
+                        HttpStatus.BAD_REQUEST, "Invalid S3 attendance list reference"));
 
         String fullFilename = buildDownloadFilename(downloadFilename, location.key());
 
@@ -163,14 +163,14 @@ public class S3StorageService implements FileStorageService {
     private void ensureClientConfigured() {
         if (s3Client == null || bucket.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE, "O armazenamento S3 não está configurado.");
+                    HttpStatus.SERVICE_UNAVAILABLE, "S3 storage is not configured");
         }
     }
 
     private void ensurePresignerConfigured() {
         if (s3Presigner == null || bucket.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE, "O armazenamento S3 não está configurado.");
+                    HttpStatus.SERVICE_UNAVAILABLE, "S3 storage is not configured");
         }
     }
 
