@@ -31,7 +31,7 @@ public final class SecurityRoles {
 
     public static final String VISUALIZAR_OFICINAS = "VISUALIZAR_OFICINAS";
     public static final String GERENCIAR_OFICINAS = "GERENCIAR_OFICINAS";
-    public static final String CRIAR_SESSOES = "CRIAR_SESSOES";
+    public static final String CRIAR_E_EDITAR_SESSOES_PROPRIAS = "CRIAR_E_EDITAR_SESSOES_PROPRIAS";
     public static final String INATIVAR_SESSOES = "INATIVAR_SESSOES";
     public static final String REGISTRAR_PRESENCAS = "REGISTRAR_PRESENCAS";
 

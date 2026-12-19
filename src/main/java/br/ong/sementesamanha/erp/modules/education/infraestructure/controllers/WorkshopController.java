@@ -62,14 +62,14 @@ public class WorkshopController {
     }
 
     @PostMapping("/sessions")
-    @PreAuthorize("hasAnyRole('GERENCIAR_OFICINAS', 'CRIAR_SESSOES')")
+    @PreAuthorize("hasAnyRole('GERENCIAR_OFICINAS', 'CRIAR_E_EDITAR_SESSOES_PROPRIAS')")
     public ResponseEntity<WorkshopSessionResponseDTO> createSession(@RequestBody CreateWorkshopSessionDTO session) {
         WorkshopSession created = service.createSession(session);
         return ResponseEntity.created(URI.create("/workshops/sessions/" + created.getId())).body(mapper.toSessionResponseDTO(created));
     }
 
     @PatchMapping("/sessions/{sessionId}")
-    @PreAuthorize("hasAnyRole('GERENCIAR_OFICINAS', 'CRIAR_SESSOES')")
+    @PreAuthorize("hasAnyRole('GERENCIAR_OFICINAS', 'CRIAR_E_EDITAR_SESSOES_PROPRIAS')")
     public ResponseEntity<WorkshopSessionResponseDTO> updateSession(
             @PathVariable Long sessionId,
             @RequestBody UpdateWorkshopSessionDTO dto) {

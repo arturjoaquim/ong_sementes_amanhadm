@@ -58,7 +58,7 @@ class WorkshopServiceSessionAuthorizationTest {
 
     @Test
     void criarSessoesUserCanEditOwnSession() {
-        authenticate(10L, SecurityRoles.CRIAR_SESSOES);
+        authenticate(10L, SecurityRoles.CRIAR_E_EDITAR_SESSOES_PROPRIAS);
 
         WorkshopSession session = new WorkshopSession();
         session.setId(5L);
@@ -73,7 +73,7 @@ class WorkshopServiceSessionAuthorizationTest {
 
     @Test
     void criarSessoesUserCannotEditOtherUsersSession() {
-        authenticate(10L, SecurityRoles.CRIAR_SESSOES);
+        authenticate(10L, SecurityRoles.CRIAR_E_EDITAR_SESSOES_PROPRIAS);
 
         WorkshopSession session = new WorkshopSession();
         session.setId(5L);

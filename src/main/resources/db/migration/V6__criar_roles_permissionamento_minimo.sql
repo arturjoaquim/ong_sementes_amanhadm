@@ -22,7 +22,7 @@ FROM (VALUES
     ('GERENCIAR_RESPONSAVEIS', 'Gerenciar Responsaveis e Familiares - Cadastrar, vincular, editar e remover responsaveis legais e membros familiares.'),
     ('VISUALIZAR_OFICINAS', 'Visualizar Oficinas - Consultar oficinas, turmas, sessoes e listas de presenca.'),
     ('GERENCIAR_OFICINAS', 'Gerenciar Oficinas - Criar e editar oficinas e gerenciar matriculas de alunos.'),
-    ('CRIAR_SESSOES', 'Criar Sessoes - Criar novas sessoes de oficina e editar apenas as sessoes criadas pelo proprio usuario, sem permissao para inativar/apagar.'),
+    ('CRIAR_E_EDITAR_SESSOES_PROPRIAS', 'Criar e Editar Sessoes Proprias - Criar novas sessoes de oficina e editar apenas as sessoes criadas pelo proprio usuario, sem permissao para inativar/apagar.'),
     ('INATIVAR_SESSOES', 'Inativar Sessoes - Inativar ou excluir sessoes de oficina (uso restrito a coordenacao/gestao).'),
     ('REGISTRAR_PRESENCAS', 'Registrar Presencas - Realizar a chamada e registrar frequencia em sessoes de oficinas.'),
     ('VISUALIZAR_FUNCIONARIOS', 'Visualizar Funcionarios - Consultar lista e detalhes de funcionarios e voluntarios.'),
