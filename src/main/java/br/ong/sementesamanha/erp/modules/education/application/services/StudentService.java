@@ -3,6 +3,10 @@ package br.ong.sementesamanha.erp.modules.education.application.services;
 import br.ong.sementesamanha.erp.shared.exceptions.BusinessException;
 import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.person.IndividualPersonDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.person.PersonAddressDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.person.PersonDocumentDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.person.PersonEducationDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.*;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.IndividualPerson;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.LegalGuardian;
@@ -25,6 +29,9 @@ import java.util.stream.Collectors;
 
 @Service
 public class StudentService {
+
+    private static final long CPF_DOCUMENT_TYPE_ID = 1L;
+    private static final long RG_DOCUMENT_TYPE_ID = 2L;
 
     private final StudentRepository studentRepository;
     private final IndividualPersonService personService;
@@ -68,9 +75,7 @@ public class StudentService {
 
     @Transactional
     public Student create(CreateStudentDTO dto) {
-        if (dto.guardians() == null || dto.guardians().isEmpty()) {
-            throw new BusinessException("O estudante deve possuir pelo menos um responsável legal.");
-        }
+        validateCreateRequest(dto);
 
         IndividualPerson person = individualPersonMapper.toDomain(dto.person());
         IndividualPerson savedPerson = personService.create(person);
@@ -116,6 +121,73 @@ public class StudentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Estudante não encontrado com o id: " + id));
         existingStudent.setActive(false);
         studentRepository.save(existingStudent);
+    }
+
+    private void validateCreateRequest(CreateStudentDTO dto) {
+        requireNonNull(dto, "Os dados do estudante são obrigatórios.");
+        validatePersonData(dto.person());
+        validateEnrollmentData(dto.studentData());
+        if (dto.guardians() == null || dto.guardians().isEmpty()) {
+            throw new BusinessException("O estudante deve possuir pelo menos um responsável legal.");
+        }
+    }
+
+    private void validatePersonData(IndividualPersonDTO person) {
+        requireNonNull(person, "Os dados pessoais do estudante são obrigatórios.");
+        requireNonNull(person.sexId(), "O gênero do estudante é obrigatório.");
+        requireNonNull(person.raceId(), "A raça/etnia do estudante é obrigatória.");
+        validateRequiredDocument(person.documents(), CPF_DOCUMENT_TYPE_ID, "O CPF do estudante é obrigatório.");
+        validateRequiredDocument(person.documents(), RG_DOCUMENT_TYPE_ID, "O RG do estudante é obrigatório.");
+        validateAddress(person.address());
+        validateEducation(person.education());
+    }
+
+    private void validateAddress(PersonAddressDTO address) {
+        requireNonNull(address, "O endereço do estudante é obrigatório.");
+        requireNotBlank(address.cep(), "O CEP é obrigatório.");
+        requireNotBlank(address.street(), "A rua é obrigatória.");
+        requireNotBlank(address.streetNumber(), "O número do endereço é obrigatório.");
+        requireNotBlank(address.neighborhood(), "O bairro é obrigatório.");
+        requireNotBlank(address.city(), "A cidade é obrigatória.");
+        requireNotBlank(address.uf(), "O estado (UF) é obrigatório.");
+    }
+
+    private void validateEnrollmentData(StudentAbstractDTO studentData) {
+        requireNonNull(studentData, "Os dados da inscrição são obrigatórios.");
+        requireNotBlank(studentData.transportResponsibleName(), "O nome do acompanhante é obrigatório.");
+        requireNonNull(studentData.periodId(), "O período da inscrição é obrigatório.");
+        requireNonNull(studentData.registrationOriginId(), "A origem da inscrição é obrigatória.");
+    }
+
+    private void validateEducation(PersonEducationDTO education) {
+        requireNonNull(education, "Os dados acadêmicos são obrigatórios.");
+        requireNotBlank(education.institution(), "O nome da instituição de ensino é obrigatório.");
+        requireNonNull(education.periodId(), "O período acadêmico é obrigatório.");
+        requireNonNull(education.educationStatusId(), "O status de ensino é obrigatório.");
+        requireNonNull(education.educationLevelId(), "O ano letivo é obrigatório.");
+    }
+
+    private static void validateRequiredDocument(List<PersonDocumentDTO> documents, long documentTypeId, String message) {
+        boolean present = documents != null && documents.stream()
+                .anyMatch(doc -> doc != null
+                        && Long.valueOf(documentTypeId).equals(doc.documentTypeId())
+                        && doc.number() != null
+                        && !doc.number().isBlank());
+        if (!present) {
+            throw new BusinessException(message);
+        }
+    }
+
+    private static void requireNonNull(Object value, String message) {
+        if (value == null) {
+            throw new BusinessException(message);
+        }
+    }
+
+    private static void requireNotBlank(String value, String message) {
+        if (value == null || value.isBlank()) {
+            throw new BusinessException(message);
+        }
     }
 
     public Student findById(Long id) {
