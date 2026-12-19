@@ -4,10 +4,12 @@ import br.ong.sementesamanha.erp.modules.education.application.dtos.social.Creat
 import br.ong.sementesamanha.erp.modules.education.application.dtos.social.UpdateFamilyMemberDTO;
 import br.ong.sementesamanha.erp.modules.education.application.services.FamilyMemberService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/families/{familyId}/members")
+@PreAuthorize("hasAnyRole('ADMIN', 'GERENCIAR_RESPONSAVEIS')")
 public class FamilyMemberController {
 
     private final FamilyMemberService service;

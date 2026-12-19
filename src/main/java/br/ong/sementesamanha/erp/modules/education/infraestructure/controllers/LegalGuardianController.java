@@ -5,12 +5,14 @@ import br.ong.sementesamanha.erp.modules.education.application.dtos.guardian.Leg
 import br.ong.sementesamanha.erp.modules.education.application.dtos.guardian.UpdateLegalGuardianDTO;
 import br.ong.sementesamanha.erp.modules.education.application.services.LegalGuardianService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 
 @RestController
 @RequestMapping("/guardians")
+@PreAuthorize("hasAnyRole('ADMIN', 'GERENCIAR_RESPONSAVEIS')")
 public class LegalGuardianController {
 
     private final LegalGuardianService service;

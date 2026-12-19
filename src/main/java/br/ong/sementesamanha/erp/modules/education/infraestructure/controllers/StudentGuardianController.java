@@ -4,10 +4,12 @@ import br.ong.sementesamanha.erp.modules.education.application.dtos.student.Crea
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.UpdateStudentGuardianDTO;
 import br.ong.sementesamanha.erp.modules.education.application.services.StudentGuardianService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/students/{studentId}/guardians")
+@PreAuthorize("hasAnyRole('ADMIN', 'GERENCIAR_RESPONSAVEIS')")
 public class StudentGuardianController {
 
     private final StudentGuardianService service;

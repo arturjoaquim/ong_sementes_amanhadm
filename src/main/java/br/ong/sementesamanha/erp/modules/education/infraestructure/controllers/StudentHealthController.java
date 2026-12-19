@@ -6,10 +6,12 @@ import br.ong.sementesamanha.erp.modules.education.application.dtos.student.Upda
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.UpdateStudentMedicationDTO;
 import br.ong.sementesamanha.erp.modules.education.application.services.StudentHealthService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/students/{studentId}/health")
+@PreAuthorize("hasAnyRole('ADMIN', 'GERENCIAR_SAUDE_ALUNOS')")
 public class StudentHealthController {
 
     private final StudentHealthService service;

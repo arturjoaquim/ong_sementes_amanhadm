@@ -8,6 +8,7 @@ import br.ong.sementesamanha.erp.modules.education.application.services.Employee
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Employee;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.EmployeeMapper;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
@@ -26,35 +27,41 @@ public class EmployeeController {
     }
 
     @GetMapping("/preview")
+    @PreAuthorize("hasAnyRole('ADMIN', 'VISUALIZAR_FUNCIONARIOS')")
     public ResponseEntity<List<EmployeePreviewResponseDTO>> getAllPreviews() {
         return ResponseEntity.ok(service.getAllPreviews());
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'VISUALIZAR_FUNCIONARIOS')")
     public ResponseEntity<EmployeeResponseDTO> getById(@PathVariable Long id) {
         Employee employee = service.findById(id);
         return ResponseEntity.ok(mapper.toDTO(employee));
     }
 
     @GetMapping("/user/{userId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'VISUALIZAR_FUNCIONARIOS')")
     public ResponseEntity<EmployeeResponseDTO> getByUserId(@PathVariable Long userId) {
         Employee employee = service.findByUserId(userId);
         return ResponseEntity.ok(mapper.toDTO(employee));
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENCIAR_FUNCIONARIOS')")
     public ResponseEntity<EmployeeResponseDTO> create(@RequestBody CreateEmployeeDTO dto) {
         Employee created = service.create(dto);
         return ResponseEntity.created(URI.create("/employees/" + created.getId())).body(mapper.toDTO(created));
     }
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENCIAR_FUNCIONARIOS')")
     public ResponseEntity<EmployeeResponseDTO> update(@PathVariable Long id, @RequestBody UpdateEmployeeDTO dto) {
         Employee updated = service.update(id, dto);
         return ResponseEntity.ok(mapper.toDTO(updated));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GERENCIAR_FUNCIONARIOS')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();

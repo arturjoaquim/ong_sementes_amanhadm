@@ -19,6 +19,7 @@ import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.Indiv
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.StudentMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentGuardianRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentRepository;
+import br.ong.sementesamanha.erp.modules.education.infraestructure.security.SecurityRoles;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.specifications.StudentSpecification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +27,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -98,7 +100,60 @@ public class StudentService {
         spec = spec.and(StudentSpecification.fetchForDetails());
         
         return studentRepository.findOne(spec)
-                .map(studentMapper::toDetails);
+                .map(studentMapper::toDetails)
+                .map(this::filterStudentDetailsByPermissions);
+    }
+
+    private StudentDetailsResponseDTO filterStudentDetailsByPermissions(StudentDetailsResponseDTO dto) {
+        if (SecurityRoles.getAuthenticatedUser() == null) {
+            return dto;
+        }
+        boolean canViewPersonal = SecurityRoles.hasAnyRole(
+                SecurityRoles.ADMIN,
+                SecurityRoles.VISUALIZAR_DADOS_PESSOAIS_ALUNOS
+        );
+        boolean canViewSensitive = SecurityRoles.hasAnyRole(
+                SecurityRoles.ADMIN,
+                SecurityRoles.VISUALIZAR_DADOS_SENSIVEIS_ALUNOS
+        );
+        if (canViewPersonal && canViewSensitive) {
+            return dto;
+        }
+
+        IndividualPersonDTO person = dto.personData();
+        IndividualPersonDTO filteredPerson = person == null ? null : new IndividualPersonDTO(
+                person.id(),
+                person.personName(),
+                canViewPersonal ? person.birthDate() : null,
+                canViewPersonal ? person.motherName() : null,
+                canViewPersonal ? person.fatherName() : null,
+                canViewPersonal ? person.naturalnessId() : null,
+                canViewSensitive ? person.raceId() : null,
+                person.sexId(),
+                canViewPersonal ? person.address() : null,
+                canViewPersonal ? person.contact() : null,
+                person.education(),
+                canViewPersonal ? person.documents() : Collections.emptyList()
+        );
+
+        return new StudentDetailsResponseDTO(
+                dto.id(),
+                filteredPerson,
+                dto.enrollmentDate(),
+                dto.status(),
+                dto.attendance(),
+                dto.periodId(),
+                dto.registrationOriginId(),
+                dto.accompaniedStatus(),
+                canViewPersonal ? dto.transportGuardianName() : null,
+                canViewPersonal ? dto.emergencyContact() : null,
+                dto.notes(),
+                canViewSensitive ? dto.healthData() : null,
+                canViewSensitive ? dto.dwellingCondition() : null,
+                canViewSensitive ? dto.socialInteractions() : Collections.emptyList(),
+                canViewPersonal ? dto.guardianRelashionship() : Collections.emptyList(),
+                dto.socialActivities()
+        );
     }
 
     @Transactional

@@ -9,5 +9,6 @@ public record WorkshopSessionDTO(
     Long responsibleEducatorId,
     String responsibleEducatorName,
     Integer participantsCount,
-    List<WorkshopPresenceDTO> presences
+    List<WorkshopPresenceDTO> presences,
+    Long createdById
 ) {}
