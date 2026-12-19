@@ -14,11 +14,15 @@ import br.ong.sementesamanha.erp.modules.education.domain.entities.LegalGuardian
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Student;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.StudentGuardian;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.StudentGuardianId;
+import br.ong.sementesamanha.erp.modules.education.domain.entities.WorkshopEnrollment;
+import br.ong.sementesamanha.erp.modules.education.domain.entities.WorkshopSession;
 import br.ong.sementesamanha.erp.modules.education.domain.filters.StudentFilter;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.IndividualPersonMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.StudentMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentGuardianRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentRepository;
+import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.WorkshopEnrollmentRepository;
+import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.WorkshopSessionRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.specifications.StudentSpecification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -42,6 +46,8 @@ public class StudentService {
     private final IndividualPersonService personService;
     private final LegalGuardianService legalGuardianService;
     private final StudentGuardianRepository studentGuardianRepository;
+    private final WorkshopEnrollmentRepository workshopEnrollmentRepository;
+    private final WorkshopSessionRepository workshopSessionRepository;
     private final StudentMapper studentMapper;
     private final IndividualPersonMapper individualPersonMapper;
 
@@ -49,12 +55,16 @@ public class StudentService {
                           IndividualPersonService personService,
                           LegalGuardianService legalGuardianService,
                           StudentGuardianRepository studentGuardianRepository,
+                          WorkshopEnrollmentRepository workshopEnrollmentRepository,
+                          WorkshopSessionRepository workshopSessionRepository,
                           StudentMapper studentMapper,
                           IndividualPersonMapper individualPersonMapper) {
         this.studentRepository = studentRepository;
         this.personService = personService;
         this.legalGuardianService = legalGuardianService;
         this.studentGuardianRepository = studentGuardianRepository;
+        this.workshopEnrollmentRepository = workshopEnrollmentRepository;
+        this.workshopSessionRepository = workshopSessionRepository;
         this.studentMapper = studentMapper;
         this.individualPersonMapper = individualPersonMapper;
     }
@@ -99,6 +109,53 @@ public class StudentService {
         
         return studentRepository.findOne(spec)
                 .map(studentMapper::toDetails);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<StudentWorkshopDTO> getStudentWorkshops(Long studentId, Pageable pageable) {
+        requireStudentExists(studentId);
+        Page<StudentWorkshopDTO> page = workshopEnrollmentRepository
+                .findByStudentIdAndActiveTrueOrderByCreatedAtDesc(studentId, pageable)
+                .map(StudentService::toWorkshopDTO);
+        return PagedResponseDTO.from(page);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<StudentAttendedSessionDTO> getStudentAttendedSessions(Long studentId, Pageable pageable) {
+        requireStudentExists(studentId);
+        Page<StudentAttendedSessionDTO> page = workshopSessionRepository
+                .findAttendedSessionsByStudentId(studentId, pageable)
+                .map(StudentService::toAttendedSessionDTO);
+        return PagedResponseDTO.from(page);
+    }
+
+    private void requireStudentExists(Long studentId) {
+        if (!studentRepository.existsById(studentId)) {
+            throw new ResourceNotFoundException("Estudante não encontrado com o id: " + studentId);
+        }
+    }
+
+    private static StudentWorkshopDTO toWorkshopDTO(WorkshopEnrollment enrollment) {
+        return new StudentWorkshopDTO(
+                enrollment.getWorkshop() != null ? enrollment.getWorkshop().getId() : null,
+                enrollment.getWorkshop() != null ? enrollment.getWorkshop().getName() : null,
+                enrollment.getActive(),
+                enrollment.getCreatedAt()
+        );
+    }
+
+    private static StudentAttendedSessionDTO toAttendedSessionDTO(WorkshopSession session) {
+        String educatorName = (session.getResponsibleEducator() != null && session.getResponsibleEducator().getPerson() != null)
+                ? session.getResponsibleEducator().getPerson().getPersonName()
+                : null;
+        return new StudentAttendedSessionDTO(
+                session.getId(),
+                session.getWorkshop() != null ? session.getWorkshop().getId() : null,
+                session.getWorkshop() != null ? session.getWorkshop().getName() : null,
+                session.getDescription(),
+                educatorName,
+                session.getCreatedAt()
+        );
     }
 
     @Transactional
