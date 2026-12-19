@@ -1,5 +1,8 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.shared.exceptions.BusinessException;
+import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
+
 import br.ong.sementesamanha.erp.modules.education.application.dtos.employee.CreateEmployeeDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.employee.EmployeePreviewResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.employee.UpdateEmployeeDTO;
@@ -44,13 +47,13 @@ public class EmployeeService {
     @Transactional(readOnly = true)
     public Employee findByUserId(Long userId) {
         return employeeRepository.findBySystemUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Employee not found for user id: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("Funcionário não encontrado para o usuário de id: " + userId));
     }
 
     @Transactional(readOnly = true)
     public Employee findById(Long id) {
         return employeeRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Employee not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Funcionário não encontrado com o id: " + id));
     }
 
     @Transactional(readOnly = true)
@@ -63,15 +66,15 @@ public class EmployeeService {
     @Transactional
     public Employee create(CreateEmployeeDTO dto) {
         if (lookupService.getLookupAsMap(LookupTypeEnum.POSITION).get(dto.positionId()) == null) {
-            throw new IllegalArgumentException("Position not found with id: " + dto.positionId());
+            throw new ResourceNotFoundException("Cargo não encontrado com o id: " + dto.positionId());
         }
         
         if (dto.systemUserId() == null) {
-            throw new IllegalArgumentException("É obrigatório vincular um usuário do sistema ao funcionário.");
+            throw new BusinessException("É obrigatório vincular um usuário do sistema ao funcionário.");
         }
 
         User systemUser = userRepository.findById(dto.systemUserId())
-                .orElseThrow(() -> new IllegalArgumentException("System User not found with id: " + dto.systemUserId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário do sistema não encontrado com o id: " + dto.systemUserId()));
 
         IndividualPerson person = personMapper.toDomain(dto.person());
         IndividualPerson savedPerson = personService.create(person);
@@ -87,18 +90,18 @@ public class EmployeeService {
     @Transactional
     public Employee update(Long id, UpdateEmployeeDTO dto) {
         Employee existingEmployee = employeeRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Employee not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Funcionário não encontrado com o id: " + id));
 
         if (dto.positionId() != null) {
             if (lookupService.getLookupAsMap(LookupTypeEnum.POSITION).get(dto.positionId()) == null) {
-                throw new IllegalArgumentException("Position not found with id: " + dto.positionId());
+                throw new ResourceNotFoundException("Cargo não encontrado com o id: " + dto.positionId());
             }
             existingEmployee.setPositionId(dto.positionId());
         }
 
         if (dto.systemUserId() != null) {
             User user = userRepository.findById(dto.systemUserId())
-                    .orElseThrow(() -> new IllegalArgumentException("System User not found with id: " + dto.systemUserId()));
+                    .orElseThrow(() -> new ResourceNotFoundException("Usuário do sistema não encontrado com o id: " + dto.systemUserId()));
             existingEmployee.setSystemUser(user);
         }
 
@@ -112,7 +115,7 @@ public class EmployeeService {
     @Transactional
     public void delete(Long id) {
         if (!employeeRepository.existsById(id)) {
-            throw new IllegalArgumentException("Employee not found with id: " + id);
+            throw new ResourceNotFoundException("Funcionário não encontrado com o id: " + id);
         }
         employeeRepository.deleteById(id);
     }

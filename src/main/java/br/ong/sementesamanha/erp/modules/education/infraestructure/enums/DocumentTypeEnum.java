@@ -26,6 +26,6 @@ public enum DocumentTypeEnum {
         return Arrays.stream(values())
                 .filter(type -> type.id.equals(id))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid Document Type ID: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("Tipo de documento inválido com id: " + id));
     }
 }

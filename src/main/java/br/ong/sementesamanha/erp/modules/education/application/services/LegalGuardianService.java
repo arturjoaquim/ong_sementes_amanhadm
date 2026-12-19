@@ -1,5 +1,7 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
+
 import br.ong.sementesamanha.erp.modules.education.application.dtos.guardian.CreateLegalGuardianDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.guardian.LegalGuardianResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.guardian.UpdateLegalGuardianDTO;
@@ -44,7 +46,7 @@ public class LegalGuardianService {
     @Transactional
     public LegalGuardian update(Long id, UpdateLegalGuardianDTO dto) {
         LegalGuardian existingGuardian = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Guardian not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Responsável legal não encontrado com o id: " + id));
 
         if (dto.person() != null && existingGuardian.getPerson() != null) {
             personService.update(existingGuardian.getPerson().getId(), dto.person());
@@ -55,6 +57,6 @@ public class LegalGuardianService {
     
     public LegalGuardian findById(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Guardian not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Responsável legal não encontrado com o id: " + id));
     }
 }

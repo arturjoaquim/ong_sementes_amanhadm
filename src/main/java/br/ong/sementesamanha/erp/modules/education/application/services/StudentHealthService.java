@@ -1,5 +1,7 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
+
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.CreateMedicalTreatmentDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.CreateStudentMedicationDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.UpdateMedicalTreatmentDTO;
@@ -33,7 +35,7 @@ public class StudentHealthService {
 
     private StudentHealth getOrCreateHealthRecord(Long studentId) {
         Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new IllegalArgumentException("Student not found with id: " + studentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Estudante não encontrado com o id: " + studentId));
 
         if (student.getHealthRecord() == null) {
             StudentHealth health = new StudentHealth();
@@ -66,7 +68,7 @@ public class StudentHealthService {
             StudentMedication medication = health.getMedications().stream()
                     .filter(m -> m.getId() != null && m.getId().equals(medicationId))
                     .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Medication not found with id: " + medicationId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Medicamento não encontrado com o id: " + medicationId));
             
             medicationMapper.updateEntityFromDto(medication, dto);
             studentRepository.save(health.getStudent());
@@ -82,7 +84,7 @@ public class StudentHealthService {
             if (removed) {
                 studentRepository.save(health.getStudent());
             } else {
-                throw new IllegalArgumentException("Medication not found with id: " + medicationId);
+                throw new ResourceNotFoundException("Medicamento não encontrado com o id: " + medicationId);
             }
         }
     }
@@ -110,7 +112,7 @@ public class StudentHealthService {
             MedicalTreatment treatment = health.getTreatments().stream()
                     .filter(t -> t.getId() != null && t.getId().equals(treatmentId))
                     .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Treatment not found with id: " + treatmentId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Acompanhamento médico não encontrado com o id: " + treatmentId));
             
             treatmentMapper.updateEntityFromDto(treatment, dto);
             studentRepository.save(health.getStudent());
@@ -126,7 +128,7 @@ public class StudentHealthService {
             if (removed) {
                 studentRepository.save(health.getStudent());
             } else {
-                throw new IllegalArgumentException("Treatment not found with id: " + treatmentId);
+                throw new ResourceNotFoundException("Acompanhamento médico não encontrado com o id: " + treatmentId);
             }
         }
     }

@@ -1,5 +1,7 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
+
 import br.ong.sementesamanha.erp.modules.education.application.dtos.person.PersonDocumentDTO;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.IndividualPerson;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.PersonDocument;
@@ -27,7 +29,7 @@ public class PersonDocumentService {
     @Transactional(readOnly = true)
     public List<PersonDocumentDTO> getDocuments(Long personId) {
         IndividualPerson person = personRepository.findById(personId)
-                .orElseThrow(() -> new IllegalArgumentException("Person not found with id: " + personId));
+                .orElseThrow(() -> new ResourceNotFoundException("Pessoa não encontrada com o id: " + personId));
 
         if (person.getBasePerson().getDocuments() == null) {
             return Collections.emptyList();
@@ -41,7 +43,7 @@ public class PersonDocumentService {
     @Transactional
     public PersonDocumentDTO addDocument(Long personId, PersonDocumentDTO dto) {
         IndividualPerson person = personRepository.findById(personId)
-                .orElseThrow(() -> new IllegalArgumentException("Person not found with id: " + personId));
+                .orElseThrow(() -> new ResourceNotFoundException("Pessoa não encontrada com o id: " + personId));
 
         PersonDocument newDocument = documentMapper.toDomain(dto, person.getBasePerson());
         
@@ -57,16 +59,16 @@ public class PersonDocumentService {
     @Transactional
     public PersonDocumentDTO updateDocument(Long personId, Long documentId, PersonDocumentDTO dto) {
         IndividualPerson person = personRepository.findById(personId)
-                .orElseThrow(() -> new IllegalArgumentException("Person not found with id: " + personId));
+                .orElseThrow(() -> new ResourceNotFoundException("Pessoa não encontrada com o id: " + personId));
 
         if (person.getBasePerson().getDocuments() == null) {
-            throw new IllegalArgumentException("Document not found with id: " + documentId);
+            throw new ResourceNotFoundException("Documento não encontrado com o id: " + documentId);
         }
 
         PersonDocument documentToUpdate = person.getBasePerson().getDocuments().stream()
                 .filter(doc -> doc.getId() != null && doc.getId().equals(documentId))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Document not found with id: " + documentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Documento não encontrado com o id: " + documentId));
 
         documentMapper.updateDomainFromDto(documentToUpdate, dto);
 
@@ -77,14 +79,14 @@ public class PersonDocumentService {
     @Transactional
     public void removeDocument(Long personId, Long documentId) {
         IndividualPerson person = personRepository.findById(personId)
-                .orElseThrow(() -> new IllegalArgumentException("Person not found with id: " + personId));
+                .orElseThrow(() -> new ResourceNotFoundException("Pessoa não encontrada com o id: " + personId));
 
         if (person.getBasePerson().getDocuments() != null) {
             boolean removed = person.getBasePerson().getDocuments().removeIf(doc -> doc.getId() != null && doc.getId().equals(documentId));
             if (removed) {
                 personRepository.save(person);
             } else {
-                throw new IllegalArgumentException("Document not found with id: " + documentId);
+                throw new ResourceNotFoundException("Documento não encontrado com o id: " + documentId);
             }
         }
     }

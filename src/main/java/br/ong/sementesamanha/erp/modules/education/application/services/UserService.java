@@ -1,5 +1,9 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.shared.exceptions.BusinessException;
+import br.ong.sementesamanha.erp.shared.exceptions.ConflictException;
+import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
+
 import br.ong.sementesamanha.erp.modules.education.application.dtos.CreateUserDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UpdateUserDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UserDTO;
@@ -51,7 +55,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserDTO findById(Long id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado com id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado com id: " + id));
         return userMapper.toDTO(user);
     }
 
@@ -65,7 +69,7 @@ public class UserService {
         }
         String normalizedLogin = dto.login().trim();
         if (userRepository.findByLogin(normalizedLogin).isPresent()) {
-            throw new IllegalArgumentException("Login já está em uso.");
+            throw new ConflictException("Login já está em uso.");
         }
 
         String generatedPassword = passwordGenerator.generateDefault();
@@ -93,14 +97,14 @@ public class UserService {
     @Transactional
     public UserDTO update(Long id, UpdateUserDTO dto, String currentUsername) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado com id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado com id: " + id));
 
         boolean isSelf = currentUsername != null && currentUsername.equalsIgnoreCase(user.getLogin());
 
         // Por política de segurança e auditoria, login e senha são imutáveis por administradores.
         if (dto.active() != null) {
             if (isSelf && !dto.active()) {
-                throw new IllegalArgumentException("Não é possível desativar a própria conta de administrador.");
+                throw new BusinessException("Não é possível desativar a própria conta de administrador.");
             }
             user.setActive(dto.active());
         }
@@ -111,7 +115,7 @@ public class UserService {
                 boolean keepsAdmin = newGroups.stream()
                         .anyMatch(g -> "ADMIN".equalsIgnoreCase(g.getName()));
                 if (!keepsAdmin) {
-                    throw new IllegalArgumentException("Não é possível remover a própria role ADMIN.");
+                    throw new BusinessException("Não é possível remover a própria role ADMIN.");
                 }
             }
             user.setGroups(newGroups);
