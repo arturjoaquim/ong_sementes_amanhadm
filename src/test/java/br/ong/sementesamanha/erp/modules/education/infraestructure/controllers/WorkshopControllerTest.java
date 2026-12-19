@@ -52,7 +52,7 @@ class WorkshopControllerTest {
         WorkshopSession session = new WorkshopSession();
         session.setId(5L);
         WorkshopSessionResponseDTO dto = new WorkshopSessionResponseDTO(
-                5L, "Updated desc", null, 1L, "Educator", 10L, "Workshop", 2);
+                5L, "Updated desc", null, 1L, "Educator", 10L, "Workshop", 2, 1L);
 
         when(workshopService.updateSession(eq(5L), any(UpdateWorkshopSessionDTO.class))).thenReturn(session);
         when(workshopMapper.toSessionResponseDTO(session)).thenReturn(dto);
@@ -72,7 +72,7 @@ class WorkshopControllerTest {
         session.setId(5L);
         String relativeKey = "attendance-lists/sessions/5/uuid.pdf";
         WorkshopSessionResponseDTO dto = new WorkshopSessionResponseDTO(
-                5L, "Desc", relativeKey, 1L, "Educator", 10L, "Workshop", 1);
+                5L, "Desc", relativeKey, 1L, "Educator", 10L, "Workshop", 1, 1L);
 
         when(workshopService.uploadAttendanceList(eq(5L), any())).thenReturn(session);
         when(workshopMapper.toSessionResponseDTO(session)).thenReturn(dto);

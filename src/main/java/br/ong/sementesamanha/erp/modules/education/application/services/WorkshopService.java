@@ -8,6 +8,8 @@ import br.ong.sementesamanha.erp.modules.education.application.dtos.common.Paged
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.*;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.*;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.WorkshopMapper;
+import br.ong.sementesamanha.erp.modules.education.infraestructure.security.SecurityRoles;
+import org.springframework.security.access.AccessDeniedException;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -63,7 +65,7 @@ public class WorkshopService {
     @Transactional(readOnly = true)
     public PagedResponseDTO<WorkshopSessionDTO> getWorkshopSessions(Long workshopId, Pageable pageable) {
         Page<WorkshopSessionDTO> page = sessionRepository
-                .findByWorkshopIdOrderByCreatedAtDesc(workshopId, pageable)
+                .findByWorkshopIdAndActiveTrueOrderByCreatedAtDesc(workshopId, pageable)
                 .map(workshopMapper::toSessionDTO);
         return PagedResponseDTO.from(page);
     }
@@ -109,6 +111,14 @@ public class WorkshopService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Sessão não encontrada com o id: " + sessionId));
 
+        if (SecurityRoles.getAuthenticatedUser() != null
+                && !SecurityRoles.hasAnyRole(SecurityRoles.GERENCIAR_OFICINAS)) {
+            Long currentUserId = SecurityRoles.getCurrentUserId();
+            if (currentUserId == null || !currentUserId.equals(session.getCreatedBy())) {
+                throw new AccessDeniedException("Você só pode editar sessões criadas por você.");
+            }
+        }
+
         if (dto.description() != null && !dto.description().isBlank()) {
             session.setDescription(dto.description());
         }
@@ -118,6 +128,15 @@ public class WorkshopService {
         }
 
         return sessionRepository.save(session);
+    }
+
+    @Transactional
+    public void inactivateSession(Long sessionId) {
+        WorkshopSession session = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Sessão não encontrada com o id: " + sessionId));
+        session.setActive(false);
+        sessionRepository.save(session);
     }
 
     @Transactional

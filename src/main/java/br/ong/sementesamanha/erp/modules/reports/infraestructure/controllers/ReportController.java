@@ -12,6 +12,7 @@ import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.Repo
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
@@ -42,16 +43,19 @@ public class ReportController {
     }
 
     @GetMapping("/metadata")
+    @PreAuthorize("hasRole('VISUALIZAR_RELATORIOS')")
     public ResponseEntity<ReportMetadataDTO> getMetadata() {
         return ResponseEntity.ok(catalog.getMetadata());
     }
 
     @PostMapping("/preview")
+    @PreAuthorize("hasRole('VISUALIZAR_RELATORIOS')")
     public ResponseEntity<ReportPreviewResponseDTO> preview(@RequestBody ReportQueryRequestDTO request) {
         return ResponseEntity.ok(queryService.preview(request));
     }
 
     @PostMapping("/export")
+    @PreAuthorize("hasRole('VISUALIZAR_RELATORIOS')")
     public ResponseEntity<StreamingResponseBody> export(
             @RequestBody ReportQueryRequestDTO request,
             @RequestParam(defaultValue = "csv") String format,
@@ -79,6 +83,7 @@ public class ReportController {
     }
 
     @GetMapping("/templates")
+    @PreAuthorize("hasAnyRole('VISUALIZAR_RELATORIOS', 'GERENCIAR_MODELOS_RELATORIOS')")
     public ResponseEntity<List<SavedReportTemplateDTO>> listTemplates(
             @AuthenticationPrincipal UserDetailsImpl principal
     ) {
@@ -86,6 +91,7 @@ public class ReportController {
     }
 
     @PostMapping("/templates")
+    @PreAuthorize("hasRole('GERENCIAR_MODELOS_RELATORIOS')")
     public ResponseEntity<SavedReportTemplateDTO> createTemplate(
             @RequestBody SaveReportTemplateRequestDTO request,
             @AuthenticationPrincipal UserDetailsImpl principal
@@ -94,6 +100,7 @@ public class ReportController {
     }
 
     @PutMapping("/templates/{id}")
+    @PreAuthorize("hasRole('GERENCIAR_MODELOS_RELATORIOS')")
     public ResponseEntity<SavedReportTemplateDTO> updateTemplate(
             @PathVariable Long id,
             @RequestBody SaveReportTemplateRequestDTO request,
@@ -103,6 +110,7 @@ public class ReportController {
     }
 
     @DeleteMapping("/templates/{id}")
+    @PreAuthorize("hasRole('GERENCIAR_MODELOS_RELATORIOS')")
     public ResponseEntity<Void> deleteTemplate(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetailsImpl principal

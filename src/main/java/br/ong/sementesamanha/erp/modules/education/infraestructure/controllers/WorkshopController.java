@@ -10,6 +10,7 @@ import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.Works
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -29,6 +30,7 @@ public class WorkshopController {
     }
 
     @GetMapping("/preview")
+    @PreAuthorize("hasRole('VISUALIZAR_OFICINAS')")
     public ResponseEntity<PagedResponseDTO<WorkshopPreviewResponseDTO>> getAllPreviews(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
@@ -37,6 +39,7 @@ public class WorkshopController {
     }
 
     @GetMapping("/{id}/sessions")
+    @PreAuthorize("hasRole('VISUALIZAR_OFICINAS')")
     public ResponseEntity<PagedResponseDTO<WorkshopSessionDTO>> getSessions(
             @PathVariable Long id,
             @RequestParam(defaultValue = "0") int page,
@@ -46,23 +49,27 @@ public class WorkshopController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('VISUALIZAR_OFICINAS')")
     public ResponseEntity<WorkshopDetailsResponseDTO> getById(@PathVariable Long id) {
         return ResponseEntity.ok(service.findById(id));
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('GERENCIAR_OFICINAS')")
     public ResponseEntity<WorkshopDetailsResponseDTO> create(@RequestBody CreateWorkshopDTO workshop) {
         Workshop created = service.create(workshop);
         return ResponseEntity.created(URI.create("/workshops/" + created.getId())).body(mapper.toDetails(created));
     }
 
     @PostMapping("/sessions")
+    @PreAuthorize("hasAnyRole('GERENCIAR_OFICINAS', 'CRIAR_SESSOES')")
     public ResponseEntity<WorkshopSessionResponseDTO> createSession(@RequestBody CreateWorkshopSessionDTO session) {
         WorkshopSession created = service.createSession(session);
         return ResponseEntity.created(URI.create("/workshops/sessions/" + created.getId())).body(mapper.toSessionResponseDTO(created));
     }
 
     @PatchMapping("/sessions/{sessionId}")
+    @PreAuthorize("hasAnyRole('GERENCIAR_OFICINAS', 'CRIAR_SESSOES')")
     public ResponseEntity<WorkshopSessionResponseDTO> updateSession(
             @PathVariable Long sessionId,
             @RequestBody UpdateWorkshopSessionDTO dto) {
@@ -70,7 +77,15 @@ public class WorkshopController {
         return ResponseEntity.ok(mapper.toSessionResponseDTO(updated));
     }
 
+    @PatchMapping("/sessions/{sessionId}/inactivate")
+    @PreAuthorize("hasRole('INATIVAR_SESSOES')")
+    public ResponseEntity<Void> inactivateSession(@PathVariable Long sessionId) {
+        service.inactivateSession(sessionId);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping(value = "/sessions/{sessionId}/attendance-list", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('REGISTRAR_PRESENCAS')")
     public ResponseEntity<WorkshopSessionResponseDTO> uploadAttendanceList(
             @PathVariable Long sessionId,
             @RequestParam("file") MultipartFile file) {
@@ -79,12 +94,14 @@ public class WorkshopController {
     }
 
     @GetMapping("/sessions/{sessionId}/attendance-list")
+    @PreAuthorize("hasRole('VISUALIZAR_OFICINAS')")
     public ResponseEntity<AttendanceListDownloadDTO> downloadAttendanceList(@PathVariable Long sessionId) {
         String url = service.getAttendanceListDownloadUrl(sessionId);
         return ResponseEntity.ok(new AttendanceListDownloadDTO(url));
     }
 
     @GetMapping("/sessions/{sessionId}/attendance-list/file")
+    @PreAuthorize("hasRole('VISUALIZAR_OFICINAS')")
     public ResponseEntity<byte[]> downloadLocalAttendanceListFile(@PathVariable Long sessionId) {
         FileStorageService.StoredFile storedFile = service.readLocalAttendanceList(sessionId);
         String extSuffix = (storedFile.extension() != null && !storedFile.extension().isBlank())
@@ -104,30 +121,35 @@ public class WorkshopController {
     }
 
     @PostMapping("/{workshopId}/enrollments")
+    @PreAuthorize("hasRole('GERENCIAR_OFICINAS')")
     public ResponseEntity<Void> enrollStudent(@PathVariable Long workshopId, @RequestBody EnrollStudentDTO dto) {
         service.enrollStudent(workshopId, dto.studentId());
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{workshopId}/enrollments/{studentId}")
+    @PreAuthorize("hasRole('GERENCIAR_OFICINAS')")
     public ResponseEntity<Void> unenrollStudent(@PathVariable Long workshopId, @PathVariable Long studentId) {
         service.unenrollStudent(workshopId, studentId);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/sessions/{sessionId}/presences")
+    @PreAuthorize("hasRole('REGISTRAR_PRESENCAS')")
     public ResponseEntity<Void> updateSessionPresences(@PathVariable Long sessionId, @RequestBody UpdatePresencesDTO dto) {
         service.updateSessionPresences(sessionId, dto.studentIds());
         return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasRole('GERENCIAR_OFICINAS')")
     public ResponseEntity<WorkshopDetailsResponseDTO> update(@PathVariable Long id, @RequestBody UpdateWorkshopDTO workshop) {
         Workshop updated = service.update(id, workshop);
         return ResponseEntity.ok(mapper.toDetails(updated));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('GERENCIAR_OFICINAS')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
