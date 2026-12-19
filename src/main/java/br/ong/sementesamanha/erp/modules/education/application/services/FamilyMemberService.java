@@ -2,13 +2,17 @@ package br.ong.sementesamanha.erp.modules.education.application.services;
 
 import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.social.CreateFamilyMemberDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.social.FamilyMemberResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.social.UpdateFamilyMemberDTO;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Family;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.FamilyMember;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.FamilyMemberMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.FamilyMemberRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.FamilyRepository; // Assumindo que existe ou vou criar
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +29,14 @@ public class FamilyMemberService {
         this.memberRepository = memberRepository;
         this.familyRepository = familyRepository;
         this.mapper = mapper;
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<FamilyMemberResponseDTO> getMembers(Long familyId, Pageable pageable) {
+        Page<FamilyMemberResponseDTO> page = memberRepository
+                .findByFamilyIdOrderByCreatedAtDesc(familyId, pageable)
+                .map(mapper::toDTO);
+        return PagedResponseDTO.from(page);
     }
 
     @Transactional

@@ -1,7 +1,10 @@
 package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.CreateMedicalTreatmentDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.CreateStudentMedicationDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.student.MedicalTreatmentResponseDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.student.StudentMedicationResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.UpdateMedicalTreatmentDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.UpdateStudentMedicationDTO;
 import br.ong.sementesamanha.erp.modules.education.application.services.StudentHealthService;
@@ -16,6 +19,15 @@ public class StudentHealthController {
 
     public StudentHealthController(StudentHealthService service) {
         this.service = service;
+    }
+
+    @GetMapping("/medications")
+    public ResponseEntity<PagedResponseDTO<StudentMedicationResponseDTO>> getMedications(
+            @PathVariable Long studentId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return ResponseEntity.ok(service.getMedications(studentId, PagedResponseDTO.toPageRequest(page, size)));
     }
 
     @PostMapping("/medications")
@@ -34,6 +46,15 @@ public class StudentHealthController {
     public ResponseEntity<Void> removeMedication(@PathVariable Long studentId, @PathVariable Long medicationId) {
         service.removeMedication(studentId, medicationId);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/treatments")
+    public ResponseEntity<PagedResponseDTO<MedicalTreatmentResponseDTO>> getTreatments(
+            @PathVariable Long studentId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return ResponseEntity.ok(service.getTreatments(studentId, PagedResponseDTO.toPageRequest(page, size)));
     }
 
     @PostMapping("/treatments")

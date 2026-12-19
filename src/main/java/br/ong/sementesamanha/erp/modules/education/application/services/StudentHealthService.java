@@ -2,8 +2,11 @@ package br.ong.sementesamanha.erp.modules.education.application.services;
 
 import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.CreateMedicalTreatmentDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.CreateStudentMedicationDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.student.MedicalTreatmentResponseDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.student.StudentMedicationResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.UpdateMedicalTreatmentDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.UpdateStudentMedicationDTO;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.MedicalTreatment;
@@ -12,7 +15,11 @@ import br.ong.sementesamanha.erp.modules.education.domain.entities.StudentHealth
 import br.ong.sementesamanha.erp.modules.education.domain.entities.StudentMedication;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.MedicalTreatmentMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.StudentMedicationMapper;
+import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.MedicalTreatmentRepository;
+import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentMedicationRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,15 +29,37 @@ import java.util.HashSet;
 public class StudentHealthService {
 
     private final StudentRepository studentRepository;
+    private final StudentMedicationRepository medicationRepository;
+    private final MedicalTreatmentRepository treatmentRepository;
     private final StudentMedicationMapper medicationMapper;
     private final MedicalTreatmentMapper treatmentMapper;
 
     public StudentHealthService(StudentRepository studentRepository,
+                                StudentMedicationRepository medicationRepository,
+                                MedicalTreatmentRepository treatmentRepository,
                                 StudentMedicationMapper medicationMapper,
                                 MedicalTreatmentMapper treatmentMapper) {
         this.studentRepository = studentRepository;
+        this.medicationRepository = medicationRepository;
+        this.treatmentRepository = treatmentRepository;
         this.medicationMapper = medicationMapper;
         this.treatmentMapper = treatmentMapper;
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<StudentMedicationResponseDTO> getMedications(Long studentId, Pageable pageable) {
+        Page<StudentMedicationResponseDTO> page = medicationRepository
+                .findByHealthRecordStudentIdOrderByCreatedAtDesc(studentId, pageable)
+                .map(medicationMapper::toDTO);
+        return PagedResponseDTO.from(page);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<MedicalTreatmentResponseDTO> getTreatments(Long studentId, Pageable pageable) {
+        Page<MedicalTreatmentResponseDTO> page = treatmentRepository
+                .findByHealthRecordStudentIdOrderByCreatedAtDesc(studentId, pageable)
+                .map(treatmentMapper::toDTO);
+        return PagedResponseDTO.from(page);
     }
 
     private StudentHealth getOrCreateHealthRecord(Long studentId) {

@@ -69,6 +69,14 @@ public class WorkshopService {
     }
 
     @Transactional(readOnly = true)
+    public PagedResponseDTO<WorkshopParticipantResponseDTO> getWorkshopEnrollments(Long workshopId, Pageable pageable) {
+        Page<WorkshopParticipantResponseDTO> page = enrollmentRepository
+                .findByWorkshopIdOrderByCreatedAtDesc(workshopId, pageable)
+                .map(workshopMapper::toParticipantDTO);
+        return PagedResponseDTO.from(page);
+    }
+
+    @Transactional(readOnly = true)
     public WorkshopDetailsResponseDTO findById(Long id) {
         return workshopRepository.findById(id)
                 .map(workshopMapper::toDetails)

@@ -5,6 +5,7 @@ import br.ong.sementesamanha.erp.shared.exceptions.ConflictException;
 import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
 
 import br.ong.sementesamanha.erp.modules.education.application.dtos.CreateUserDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UpdateUserDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UserDTO;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.AccessGroup;
@@ -12,6 +13,8 @@ import br.ong.sementesamanha.erp.modules.education.domain.entities.User;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.UserMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.AccessGroupRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,10 +49,9 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserDTO> findAll() {
-        return userRepository.findAll().stream()
-                .map(userMapper::toDTO)
-                .collect(Collectors.toList());
+    public PagedResponseDTO<UserDTO> findAll(Pageable pageable) {
+        Page<UserDTO> page = userRepository.findAll(pageable).map(userMapper::toDTO);
+        return PagedResponseDTO.from(page);
     }
 
     @Transactional(readOnly = true)

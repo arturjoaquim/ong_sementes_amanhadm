@@ -3,6 +3,7 @@ package br.ong.sementesamanha.erp.modules.education.application.services;
 import br.ong.sementesamanha.erp.shared.exceptions.BusinessException;
 import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.employee.CreateEmployeeDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.employee.EmployeePreviewResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.employee.UpdateEmployeeDTO;
@@ -14,6 +15,8 @@ import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.Emplo
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.IndividualPersonMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.EmployeeRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,10 +60,10 @@ public class EmployeeService {
     }
 
     @Transactional(readOnly = true)
-    public List<EmployeePreviewResponseDTO> getAllPreviews() {
-        return employeeRepository.findAll().stream()
-                .map(employeeMapper::toPreview)
-                .collect(Collectors.toList());
+    public PagedResponseDTO<EmployeePreviewResponseDTO> getAllPreviews(Pageable pageable) {
+        Page<EmployeePreviewResponseDTO> page = employeeRepository.findAll(pageable)
+                .map(employeeMapper::toPreview);
+        return PagedResponseDTO.from(page);
     }
 
     @Transactional
