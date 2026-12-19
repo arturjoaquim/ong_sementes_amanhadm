@@ -1,5 +1,6 @@
 package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.employee.CreateEmployeeDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.employee.EmployeePreviewResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.employee.EmployeeResponseDTO;
@@ -26,8 +27,11 @@ public class EmployeeController {
     }
 
     @GetMapping("/preview")
-    public ResponseEntity<List<EmployeePreviewResponseDTO>> getAllPreviews() {
-        return ResponseEntity.ok(service.getAllPreviews());
+    public ResponseEntity<PagedResponseDTO<EmployeePreviewResponseDTO>> getAllPreviews(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ResponseEntity.ok(service.getAllPreviews(PagedResponseDTO.toPageRequest(page, size)));
     }
 
     @GetMapping("/{id}")

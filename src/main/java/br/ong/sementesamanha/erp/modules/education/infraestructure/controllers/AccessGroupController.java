@@ -1,14 +1,14 @@
 package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.AccessGroupDTO;
 import br.ong.sementesamanha.erp.modules.education.application.services.AccessGroupService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/access-groups")
@@ -22,7 +22,10 @@ public class AccessGroupController {
     }
 
     @GetMapping
-    public ResponseEntity<List<AccessGroupDTO>> getAll() {
-        return ResponseEntity.ok(accessGroupService.findAll());
+    public ResponseEntity<PagedResponseDTO<AccessGroupDTO>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ResponseEntity.ok(accessGroupService.findAll(PagedResponseDTO.toPageRequest(page, size)));
     }
 }

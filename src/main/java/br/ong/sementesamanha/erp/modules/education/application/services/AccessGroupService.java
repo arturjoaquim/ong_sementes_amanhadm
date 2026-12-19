@@ -1,13 +1,13 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.AccessGroupDTO;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.AccessGroupMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.AccessGroupRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class AccessGroupService {
@@ -22,9 +22,9 @@ public class AccessGroupService {
     }
 
     @Transactional(readOnly = true)
-    public List<AccessGroupDTO> findAll() {
-        return accessGroupRepository.findAll().stream()
-                .map(accessGroupMapper::toDTO)
-                .collect(Collectors.toList());
+    public PagedResponseDTO<AccessGroupDTO> findAll(Pageable pageable) {
+        Page<AccessGroupDTO> page = accessGroupRepository.findAll(pageable)
+                .map(accessGroupMapper::toDTO);
+        return PagedResponseDTO.from(page);
     }
 }
