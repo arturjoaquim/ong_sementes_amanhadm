@@ -48,6 +48,16 @@ public class WorkshopController {
         return ResponseEntity.ok(service.getWorkshopSessions(id, PagedResponseDTO.toPageRequest(page, size)));
     }
 
+    @GetMapping("/{id}/enrollments")
+    @PreAuthorize("hasRole('VISUALIZAR_OFICINAS')")
+    public ResponseEntity<PagedResponseDTO<WorkshopParticipantResponseDTO>> getEnrollments(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ResponseEntity.ok(service.getWorkshopEnrollments(id, PagedResponseDTO.toPageRequest(page, size)));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('VISUALIZAR_OFICINAS')")
     public ResponseEntity<WorkshopDetailsResponseDTO> getById(@PathVariable Long id) {

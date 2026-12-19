@@ -1,8 +1,10 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.WorkshopParticipantResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.WorkshopPreviewResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.WorkshopSessionDTO;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Workshop;
+import br.ong.sementesamanha.erp.modules.education.domain.entities.WorkshopEnrollment;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.WorkshopSession;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.WorkshopMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.EmployeeRepository;
@@ -88,5 +90,23 @@ class WorkshopServicePaginationTest {
         assertEquals(1, result.page());
         assertEquals(12L, result.totalElements());
         assertEquals(3, result.totalPages());
+    }
+
+    @Test
+    void getWorkshopEnrollmentsShouldReturnPagedResponse() {
+        WorkshopEnrollment e = new WorkshopEnrollment();
+        e.setId(9L);
+        var pageable = PageRequest.of(0, 10);
+        var dto = new WorkshopParticipantResponseDTO(9L, 1L, 4L, "Aluno Teste");
+
+        when(enrollmentRepository.findByWorkshopIdOrderByCreatedAtDesc(1L, pageable))
+                .thenReturn(new PageImpl<>(List.of(e), pageable, 11));
+        when(workshopMapper.toParticipantDTO(e)).thenReturn(dto);
+
+        var result = service.getWorkshopEnrollments(1L, pageable);
+        assertEquals(1, result.content().size());
+        assertEquals(0, result.page());
+        assertEquals(11L, result.totalElements());
+        assertEquals(2, result.totalPages());
     }
 }

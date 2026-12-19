@@ -7,6 +7,7 @@ import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.Wor
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.WorkshopSessionResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.WorkshopPresenceDTO;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Workshop;
+import br.ong.sementesamanha.erp.modules.education.domain.entities.WorkshopEnrollment;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.WorkshopSession;
 import org.springframework.stereotype.Component;
 
@@ -40,13 +41,17 @@ public class WorkshopMapper {
                     .map(this::toSessionDTO)
                     .collect(Collectors.toList()) : Collections.emptyList(),
             entity.getEnrollments() != null ? entity.getEnrollments().stream()
-                    .map(e -> new WorkshopParticipantResponseDTO(
-                            e.getId(),
-                            e.getWorkshop().getId(),
-                            e.getStudent().getId(),
-                            e.getStudent().getPerson().getPersonName()
-                    ))
+                    .map(this::toParticipantDTO)
                     .collect(Collectors.toList()) : Collections.emptyList()
+        );
+    }
+
+    public WorkshopParticipantResponseDTO toParticipantDTO(WorkshopEnrollment enrollment) {
+        return new WorkshopParticipantResponseDTO(
+                enrollment.getId(),
+                enrollment.getWorkshop().getId(),
+                enrollment.getStudent().getId(),
+                enrollment.getStudent().getPerson().getPersonName()
         );
     }
 

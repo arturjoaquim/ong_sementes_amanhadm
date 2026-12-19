@@ -1,6 +1,8 @@
 package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.social.CreateFamilyMemberDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.social.FamilyMemberResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.social.UpdateFamilyMemberDTO;
 import br.ong.sementesamanha.erp.modules.education.application.services.FamilyMemberService;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,15 @@ public class FamilyMemberController {
 
     public FamilyMemberController(FamilyMemberService service) {
         this.service = service;
+    }
+
+    @GetMapping
+    public ResponseEntity<PagedResponseDTO<FamilyMemberResponseDTO>> getMembers(
+            @PathVariable Long familyId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return ResponseEntity.ok(service.getMembers(familyId, PagedResponseDTO.toPageRequest(page, size)));
     }
 
     @PostMapping
