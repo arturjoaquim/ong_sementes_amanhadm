@@ -1,5 +1,6 @@
 package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.CreateStudentDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.StudentDetailsResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.StudentPreviewResponseDTO;
@@ -24,8 +25,12 @@ class StudentController {
     }
 
     @GetMapping("/preview")
-    public List<StudentPreviewResponseDTO> getStudentsPreview(@ModelAttribute StudentFilter filter) {
-        return studentService.getStudentsPreview(filter);
+    public PagedResponseDTO<StudentPreviewResponseDTO> getStudentsPreview(
+            @ModelAttribute StudentFilter filter,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return studentService.getStudentsPreview(filter, PagedResponseDTO.toPageRequest(page, size));
     }
 
     @GetMapping("/{id}/details")

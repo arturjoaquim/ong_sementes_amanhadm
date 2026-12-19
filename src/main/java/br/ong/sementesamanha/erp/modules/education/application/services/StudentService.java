@@ -3,6 +3,7 @@ package br.ong.sementesamanha.erp.modules.education.application.services;
 import br.ong.sementesamanha.erp.shared.exceptions.BusinessException;
 import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.person.IndividualPersonDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.person.PersonAddressDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.person.PersonDocumentDTO;
@@ -19,12 +20,16 @@ import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.Stude
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentGuardianRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.specifications.StudentSpecification;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -55,13 +60,36 @@ public class StudentService {
     }
 
     @Transactional(readOnly = true)
-    public List<StudentPreviewResponseDTO> getStudentsPreview(StudentFilter filter) {
-        Specification<Student> spec = StudentSpecification.withFilter(filter)
-                .and(StudentSpecification.fetchForPreview());
+    public PagedResponseDTO<StudentPreviewResponseDTO> getStudentsPreview(StudentFilter filter, Pageable pageable) {
+        Page<Student> pagedIds = studentRepository.findAll(StudentSpecification.withFilter(filter), pageable);
+        List<Long> ids = pagedIds.getContent().stream().map(Student::getId).toList();
+        if (ids.isEmpty()) {
+            return new PagedResponseDTO<>(
+                    List.of(),
+                    pagedIds.getNumber(),
+                    pagedIds.getSize(),
+                    pagedIds.getTotalElements(),
+                    pagedIds.getTotalPages()
+            );
+        }
 
-        return studentRepository.findAll(spec).stream()
+        Specification<Student> fetchByIds = StudentSpecification.fetchForPreview()
+                .and((root, query, cb) -> root.get("id").in(ids));
+        Map<Long, Student> byId = studentRepository.findAll(fetchByIds).stream()
+                .collect(Collectors.toMap(Student::getId, Function.identity()));
+
+        List<StudentPreviewResponseDTO> content = ids.stream()
+                .map(byId::get)
                 .map(studentMapper::toPreview)
-                .collect(Collectors.toList());
+                .toList();
+
+        return new PagedResponseDTO<>(
+                content,
+                pagedIds.getNumber(),
+                pagedIds.getSize(),
+                pagedIds.getTotalElements(),
+                pagedIds.getTotalPages()
+        );
     }
 
     @Transactional(readOnly = true)

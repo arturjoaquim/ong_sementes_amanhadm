@@ -1,5 +1,6 @@
 package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.workshop.*;
 import br.ong.sementesamanha.erp.modules.education.application.services.FileStorageService;
 import br.ong.sementesamanha.erp.modules.education.application.services.WorkshopService;
@@ -28,8 +29,20 @@ public class WorkshopController {
     }
 
     @GetMapping("/preview")
-    public ResponseEntity<List<WorkshopPreviewResponseDTO>> getAllPreviews() {
-        return ResponseEntity.ok(service.getAllPreviews());
+    public ResponseEntity<PagedResponseDTO<WorkshopPreviewResponseDTO>> getAllPreviews(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ResponseEntity.ok(service.getAllPreviews(PagedResponseDTO.toPageRequest(page, size)));
+    }
+
+    @GetMapping("/{id}/sessions")
+    public ResponseEntity<PagedResponseDTO<WorkshopSessionDTO>> getSessions(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ResponseEntity.ok(service.getWorkshopSessions(id, PagedResponseDTO.toPageRequest(page, size)));
     }
 
     @GetMapping("/{id}")

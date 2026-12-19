@@ -50,7 +50,7 @@ public class WorkshopMapper {
         );
     }
 
-    private WorkshopSessionDTO toSessionDTO(WorkshopSession session) {
+    public WorkshopSessionDTO toSessionDTO(WorkshopSession session) {
         String educatorName = "N/A";
         Long educatorId = null;
         if (session.getResponsibleEducator() != null) {
