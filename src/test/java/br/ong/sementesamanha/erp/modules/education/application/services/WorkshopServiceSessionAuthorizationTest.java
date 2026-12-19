@@ -85,6 +85,19 @@ class WorkshopServiceSessionAuthorizationTest {
     }
 
     @Test
+    void adminAloneCannotEditOtherUsersSession() {
+        authenticate(10L, SecurityRoles.ADMIN);
+
+        WorkshopSession session = new WorkshopSession();
+        session.setId(5L);
+        session.setCreatedBy(99L);
+        when(sessionRepository.findById(5L)).thenReturn(Optional.of(session));
+
+        assertThrows(AccessDeniedException.class,
+                () -> workshopService.updateSession(5L, new UpdateWorkshopSessionDTO("Admin desc", null)));
+    }
+
+    @Test
     void gerenciarOficinasUserCanEditAnySession() {
         authenticate(10L, SecurityRoles.GERENCIAR_OFICINAS);
 

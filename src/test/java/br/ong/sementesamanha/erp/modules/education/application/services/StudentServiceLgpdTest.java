@@ -156,8 +156,25 @@ class StudentServiceLgpdTest {
     }
 
     @Test
-    void adminSeesAllFields() {
+    void adminAloneDoesNotSeePersonalOrSensitiveFields() {
         authenticateWithRoles(SecurityRoles.ADMIN);
+
+        StudentDetailsResponseDTO result = studentService.getStudentDetails(1L).orElseThrow();
+
+        assertNull(result.personData().birthDate());
+        assertNull(result.personData().address());
+        assertNull(result.personData().raceId());
+        assertNull(result.healthData());
+        assertNull(result.dwellingCondition());
+        assertTrue(result.socialInteractions().isEmpty());
+    }
+
+    @Test
+    void userWithPersonalAndSensitiveRolesSeesAllFields() {
+        authenticateWithRoles(
+                SecurityRoles.VISUALIZAR_DADOS_PESSOAIS_ALUNOS,
+                SecurityRoles.VISUALIZAR_DADOS_SENSIVEIS_ALUNOS
+        );
 
         StudentDetailsResponseDTO result = studentService.getStudentDetails(1L).orElseThrow();
 

@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/families/{familyId}/members")
-@PreAuthorize("hasAnyRole('ADMIN', 'GERENCIAR_RESPONSAVEIS')")
+@PreAuthorize("hasRole('GERENCIAR_RESPONSAVEIS')")
 public class FamilyMemberController {
 
     private final FamilyMemberService service;

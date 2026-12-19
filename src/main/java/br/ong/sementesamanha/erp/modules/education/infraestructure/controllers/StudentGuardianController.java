@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/students/{studentId}/guardians")
-@PreAuthorize("hasAnyRole('ADMIN', 'GERENCIAR_RESPONSAVEIS')")
+@PreAuthorize("hasRole('GERENCIAR_RESPONSAVEIS')")
 public class StudentGuardianController {
 
     private final StudentGuardianService service;

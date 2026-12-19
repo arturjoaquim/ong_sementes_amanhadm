@@ -26,7 +26,7 @@ class StudentController {
     }
 
     @GetMapping("/preview")
-    @PreAuthorize("hasAnyRole('ADMIN', 'VISUALIZAR_ALUNOS')")
+    @PreAuthorize("hasRole('VISUALIZAR_ALUNOS')")
     public PagedResponseDTO<StudentPreviewResponseDTO> getStudentsPreview(
             @ModelAttribute StudentFilter filter,
             @RequestParam(defaultValue = "0") int page,
@@ -36,7 +36,7 @@ class StudentController {
     }
 
     @GetMapping("/{id}/details")
-    @PreAuthorize("hasAnyRole('ADMIN', 'VISUALIZAR_ALUNOS')")
+    @PreAuthorize("hasRole('VISUALIZAR_ALUNOS')")
     public ResponseEntity<StudentDetailsResponseDTO> getStudentDetails(@PathVariable Long id) {
         return studentService.getStudentDetails(id)
                 .map(ResponseEntity::ok)
@@ -44,21 +44,21 @@ class StudentController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'CRIAR_ALUNOS')")
+    @PreAuthorize("hasRole('CRIAR_ALUNOS')")
     public ResponseEntity<Void> create(@RequestBody CreateStudentDTO dto) {
         Student created = studentService.create(dto);
         return ResponseEntity.created(URI.create("/students/" + created.getId())).build();
     }
 
     @PatchMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'EDITAR_ALUNOS')")
+    @PreAuthorize("hasRole('EDITAR_ALUNOS')")
     public ResponseEntity<Void> update(@PathVariable Long id, @RequestBody UpdateStudentDTO dto) {
         studentService.update(id, dto);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/inactivate")
-    @PreAuthorize("hasAnyRole('ADMIN', 'INATIVAR_ALUNOS')")
+    @PreAuthorize("hasRole('INATIVAR_ALUNOS')")
     public ResponseEntity<Void> inactivate(@PathVariable Long id) {
         studentService.inactivate(id);
         return ResponseEntity.noContent().build();

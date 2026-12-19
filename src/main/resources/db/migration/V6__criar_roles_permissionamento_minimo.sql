@@ -9,7 +9,7 @@ SELECT v.nome,
        v.descricao,
        (SELECT id FROM sistema.usuarios ORDER BY id LIMIT 1)
 FROM (VALUES
-    ('ADMIN', 'Administrador - Acesso total ao sistema, gestao de usuarios e atribuicao de roles.'),
+    ('ADMIN', 'Administrador - Gestao de usuarios e atribuicao de roles.'),
     ('VISUALIZAR_DASHBOARD', 'Visualizar Dashboard - Acesso aos indicadores, graficos de distribuicao e atividades recentes.'),
     ('VISUALIZAR_ALUNOS', 'Visualizar Alunos (Basico) - Consultar lista e dados operacionais basicos do aluno (nome, periodo, escolaridade e oficinas), sem expor dados pessoais restritos, sensiveis ou financeiros.'),
     ('VISUALIZAR_DADOS_PESSOAIS_ALUNOS', 'Visualizar Dados Pessoais (LGPD Art. 5, I) - Consultar CPF, RG, certidao, NIS, data de nascimento, naturalidade, filiacao, endereco e telefone de alunos, responsaveis e familiares.'),

@@ -14,7 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/dashboard")
-@PreAuthorize("hasAnyRole('ADMIN', 'VISUALIZAR_DASHBOARD')")
+@PreAuthorize("hasRole('VISUALIZAR_DASHBOARD')")
 public class DashboardController {
 
     private final DashboardService service;

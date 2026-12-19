@@ -109,11 +109,9 @@ public class StudentService {
             return dto;
         }
         boolean canViewPersonal = SecurityRoles.hasAnyRole(
-                SecurityRoles.ADMIN,
                 SecurityRoles.VISUALIZAR_DADOS_PESSOAIS_ALUNOS
         );
         boolean canViewSensitive = SecurityRoles.hasAnyRole(
-                SecurityRoles.ADMIN,
                 SecurityRoles.VISUALIZAR_DADOS_SENSIVEIS_ALUNOS
         );
         if (canViewPersonal && canViewSensitive) {

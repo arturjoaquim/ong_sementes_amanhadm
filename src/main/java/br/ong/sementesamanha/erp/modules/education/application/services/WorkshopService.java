@@ -112,7 +112,7 @@ public class WorkshopService {
                         HttpStatus.NOT_FOUND, "Sessão não encontrada com o id: " + sessionId));
 
         if (SecurityRoles.getAuthenticatedUser() != null
-                && !SecurityRoles.hasAnyRole(SecurityRoles.ADMIN, SecurityRoles.GERENCIAR_OFICINAS)) {
+                && !SecurityRoles.hasAnyRole(SecurityRoles.GERENCIAR_OFICINAS)) {
             Long currentUserId = SecurityRoles.getCurrentUserId();
             if (currentUserId == null || !currentUserId.equals(session.getCreatedBy())) {
                 throw new AccessDeniedException("Você só pode editar sessões criadas por você.");

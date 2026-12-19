@@ -12,7 +12,7 @@ import java.net.URI;
 
 @RestController
 @RequestMapping("/guardians")
-@PreAuthorize("hasAnyRole('ADMIN', 'GERENCIAR_RESPONSAVEIS')")
+@PreAuthorize("hasRole('GERENCIAR_RESPONSAVEIS')")
 public class LegalGuardianController {
 
     private final LegalGuardianService service;

@@ -20,27 +20,27 @@ public class PersonDocumentController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'VISUALIZAR_DADOS_PESSOAIS_ALUNOS', 'VISUALIZAR_FUNCIONARIOS', 'EDITAR_ALUNOS', 'GERENCIAR_FUNCIONARIOS')")
+    @PreAuthorize("hasAnyRole('VISUALIZAR_DADOS_PESSOAIS_ALUNOS', 'VISUALIZAR_FUNCIONARIOS', 'EDITAR_ALUNOS', 'GERENCIAR_FUNCIONARIOS')")
     public ResponseEntity<List<PersonDocumentDTO>> getDocuments(@PathVariable Long personId) {
         return ResponseEntity.ok(service.getDocuments(personId));
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'EDITAR_ALUNOS', 'GERENCIAR_FUNCIONARIOS')")
+    @PreAuthorize("hasAnyRole('EDITAR_ALUNOS', 'GERENCIAR_FUNCIONARIOS')")
     public ResponseEntity<PersonDocumentDTO> addDocument(@PathVariable Long personId, @RequestBody PersonDocumentDTO dto) {
         PersonDocumentDTO createdDocument = service.addDocument(personId, dto);
         return ResponseEntity.created(URI.create("/people/" + personId + "/documents/" + createdDocument.id())).body(createdDocument);
     }
 
     @PatchMapping("/{documentId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'EDITAR_ALUNOS', 'GERENCIAR_FUNCIONARIOS')")
+    @PreAuthorize("hasAnyRole('EDITAR_ALUNOS', 'GERENCIAR_FUNCIONARIOS')")
     public ResponseEntity<PersonDocumentDTO> updateDocument(@PathVariable Long personId, @PathVariable Long documentId, @RequestBody PersonDocumentDTO dto) {
         PersonDocumentDTO updatedDocument = service.updateDocument(personId, documentId, dto);
         return ResponseEntity.ok(updatedDocument);
     }
 
     @DeleteMapping("/{documentId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'EDITAR_ALUNOS', 'GERENCIAR_FUNCIONARIOS')")
+    @PreAuthorize("hasAnyRole('EDITAR_ALUNOS', 'GERENCIAR_FUNCIONARIOS')")
     public ResponseEntity<Void> removeDocument(@PathVariable Long personId, @PathVariable Long documentId) {
         service.removeDocument(personId, documentId);
         return ResponseEntity.noContent().build();

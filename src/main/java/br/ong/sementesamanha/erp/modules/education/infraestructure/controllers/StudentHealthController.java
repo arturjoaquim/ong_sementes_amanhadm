@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/students/{studentId}/health")
-@PreAuthorize("hasAnyRole('ADMIN', 'GERENCIAR_SAUDE_ALUNOS')")
+@PreAuthorize("hasRole('GERENCIAR_SAUDE_ALUNOS')")
 public class StudentHealthController {
 
     private final StudentHealthService service;
