@@ -6,12 +6,15 @@ import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.Rep
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.ReportQueryRequestDTO;
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.SaveReportTemplateRequestDTO;
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.SavedReportTemplateDTO;
+import br.ong.sementesamanha.erp.modules.reports.application.services.ReportPermissionPolicy;
 import br.ong.sementesamanha.erp.modules.reports.application.services.ReportQueryService;
 import br.ong.sementesamanha.erp.modules.reports.application.services.ReportTemplateService;
 import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.ReportCatalog;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.model.DatasetDefinition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
@@ -42,16 +45,19 @@ public class ReportController {
     }
 
     @GetMapping("/metadata")
+    @PreAuthorize("hasRole('VISUALIZAR_RELATORIOS')")
     public ResponseEntity<ReportMetadataDTO> getMetadata() {
         return ResponseEntity.ok(catalog.getMetadata());
     }
 
     @PostMapping("/preview")
+    @PreAuthorize("hasRole('VISUALIZAR_RELATORIOS')")
     public ResponseEntity<ReportPreviewResponseDTO> preview(@RequestBody ReportQueryRequestDTO request) {
         return ResponseEntity.ok(queryService.preview(request));
     }
 
     @PostMapping("/export")
+    @PreAuthorize("hasRole('VISUALIZAR_RELATORIOS')")
     public ResponseEntity<StreamingResponseBody> export(
             @RequestBody ReportQueryRequestDTO request,
             @RequestParam(defaultValue = "csv") String format,
@@ -60,8 +66,11 @@ public class ReportController {
         if (!"csv".equalsIgnoreCase(format)) {
             throw new IllegalArgumentException("Formato de exportação não suportado: " + format);
         }
-        // Valida dataset/colunas/filtros antes de iniciar o stream HTTP
-        catalog.getDataset(request.datasetKey());
+        // Valida dataset/colunas/filtros/permissoes antes de iniciar o stream HTTP
+        DatasetDefinition dataset = catalog.getDataset(request.datasetKey());
+        ReportPermissionPolicy.assertCanAccessDataset(dataset.datasetKey());
+        ReportPermissionPolicy.assertColumnsAllowed(dataset.datasetKey(), request.columns());
+        ReportPermissionPolicy.assertFiltersAllowed(dataset.datasetKey(), request.filters());
 
         Long userId = principal != null ? principal.getId() : null;
         String safeDataset = request.datasetKey().toLowerCase(Locale.ROOT);
@@ -79,6 +88,7 @@ public class ReportController {
     }
 
     @GetMapping("/templates")
+    @PreAuthorize("hasAnyRole('VISUALIZAR_RELATORIOS', 'GERENCIAR_MODELOS_RELATORIOS')")
     public ResponseEntity<List<SavedReportTemplateDTO>> listTemplates(
             @AuthenticationPrincipal UserDetailsImpl principal
     ) {
@@ -86,6 +96,7 @@ public class ReportController {
     }
 
     @PostMapping("/templates")
+    @PreAuthorize("hasRole('GERENCIAR_MODELOS_RELATORIOS')")
     public ResponseEntity<SavedReportTemplateDTO> createTemplate(
             @RequestBody SaveReportTemplateRequestDTO request,
             @AuthenticationPrincipal UserDetailsImpl principal
@@ -94,6 +105,7 @@ public class ReportController {
     }
 
     @PutMapping("/templates/{id}")
+    @PreAuthorize("hasRole('GERENCIAR_MODELOS_RELATORIOS')")
     public ResponseEntity<SavedReportTemplateDTO> updateTemplate(
             @PathVariable Long id,
             @RequestBody SaveReportTemplateRequestDTO request,
@@ -103,6 +115,7 @@ public class ReportController {
     }
 
     @DeleteMapping("/templates/{id}")
+    @PreAuthorize("hasRole('GERENCIAR_MODELOS_RELATORIOS')")
     public ResponseEntity<Void> deleteTemplate(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetailsImpl principal
