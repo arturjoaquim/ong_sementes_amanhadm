@@ -78,7 +78,8 @@ public class WorkshopMapper {
                             p.getWorkshopEnrollment().getStudent().getId(),
                             p.getWorkshopEnrollment().getStudent().getPerson().getPersonName()
                     ))
-                    .collect(Collectors.toList()) : Collections.emptyList()
+                    .collect(Collectors.toList()) : Collections.emptyList(),
+            session.getCreatedBy()
         );
     }
 
@@ -102,7 +103,8 @@ public class WorkshopMapper {
             educatorName,
             session.getWorkshop() != null ? session.getWorkshop().getId() : null,
             session.getWorkshop() != null ? session.getWorkshop().getName() : "N/A",
-            session.getParticipants() != null ? session.getParticipants().size() : 0
+            session.getParticipants() != null ? session.getParticipants().size() : 0,
+            session.getCreatedBy()
         );
     }
 }

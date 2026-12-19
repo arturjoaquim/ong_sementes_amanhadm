@@ -12,5 +12,7 @@ import java.util.List;
 public interface WorkshopSessionRepository extends JpaRepository<WorkshopSession, Long> {
     List<WorkshopSession> findTop5ByOrderByCreatedAtDesc();
 
+    Page<WorkshopSession> findByWorkshopIdAndActiveTrueOrderByCreatedAtDesc(Long workshopId, Pageable pageable);
+
     Page<WorkshopSession> findByWorkshopIdOrderByCreatedAtDesc(Long workshopId, Pageable pageable);
 }

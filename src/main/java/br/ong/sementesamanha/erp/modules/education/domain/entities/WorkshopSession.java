@@ -30,6 +30,9 @@ public class WorkshopSession extends Auditable {
 	@Column(name = "descricao")
 	private String description;
 
+	@Column(name = "ativo", nullable = false)
+	private boolean active = true;
+
 	@OneToMany(mappedBy = "workshopSession", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	private List<WorkshopPresence> participants;
 }

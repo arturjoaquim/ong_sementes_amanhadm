@@ -8,5 +8,6 @@ public record WorkshopSessionResponseDTO(
     String responsibleEducatorName,
     Long workshopId,
     String workshopName,
-    Integer participantsCount
+    Integer participantsCount,
+    Long createdById
 ) {}

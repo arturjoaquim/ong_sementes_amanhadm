@@ -37,6 +37,8 @@ public class ReportQueryService {
 
     public ReportPreviewResponseDTO preview(ReportQueryRequestDTO request) {
         DatasetDefinition dataset = catalog.getDataset(request.datasetKey());
+        ReportPermissionPolicy.assertCanAccessDataset(dataset.datasetKey());
+        ReportPermissionPolicy.assertFiltersAllowed(dataset.datasetKey(), request.filters());
         List<ColumnDefinition> selectedColumns = resolveColumns(dataset, request.columns());
 
         int page = request.page() != null && request.page() >= 0 ? request.page() : 0;
@@ -73,6 +75,8 @@ public class ReportQueryService {
 
     public void exportCsv(ReportQueryRequestDTO request, Writer writer, Long userId) throws IOException {
         DatasetDefinition dataset = catalog.getDataset(request.datasetKey());
+        ReportPermissionPolicy.assertCanAccessDataset(dataset.datasetKey());
+        ReportPermissionPolicy.assertFiltersAllowed(dataset.datasetKey(), request.filters());
         List<ColumnDefinition> selectedColumns = resolveColumns(dataset, request.columns());
 
         log.info("Exportacao de relatorio iniciada: dataset={}, colunas={}, usuarioId={}",
@@ -152,9 +156,16 @@ public class ReportQueryService {
     }
 
     private List<ColumnDefinition> resolveColumns(DatasetDefinition dataset, List<String> requestedColumns) {
-        List<String> keys = (requestedColumns == null || requestedColumns.isEmpty())
-                ? dataset.defaultColumns()
-                : requestedColumns;
+        boolean hasExplicitColumns = requestedColumns != null && !requestedColumns.isEmpty();
+        List<String> keys = hasExplicitColumns
+                ? requestedColumns
+                : dataset.defaultColumns().stream()
+                        .filter(col -> ReportPermissionPolicy.isColumnAllowed(dataset.datasetKey(), col))
+                        .toList();
+
+        if (hasExplicitColumns) {
+            ReportPermissionPolicy.assertColumnsAllowed(dataset.datasetKey(), keys);
+        }
 
         List<ColumnDefinition> resolved = new ArrayList<>();
         for (String key : keys) {

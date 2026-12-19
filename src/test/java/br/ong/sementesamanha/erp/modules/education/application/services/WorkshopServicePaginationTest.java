@@ -79,9 +79,9 @@ class WorkshopServicePaginationTest {
         WorkshopSession s = new WorkshopSession();
         s.setId(5L);
         var pageable = PageRequest.of(1, 5);
-        var dto = new WorkshopSessionDTO(5L, "Aula 1", null, 2L, "Prof", 8, List.of());
+        var dto = new WorkshopSessionDTO(5L, "Aula 1", null, 2L, "Prof", 8, List.of(), 1L);
 
-        when(sessionRepository.findByWorkshopIdOrderByCreatedAtDesc(1L, pageable))
+        when(sessionRepository.findByWorkshopIdAndActiveTrueOrderByCreatedAtDesc(1L, pageable))
                 .thenReturn(new PageImpl<>(List.of(s), pageable, 12));
         when(workshopMapper.toSessionDTO(s)).thenReturn(dto);
 
