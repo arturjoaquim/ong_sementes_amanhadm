@@ -4,6 +4,7 @@ import br.ong.sementesamanha.erp.modules.education.infraestructure.enums.LookupT
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.jdbc.LookupJdbcRepository;
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.FilterOptionDTO;
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.ReportMetadataDTO;
+import br.ong.sementesamanha.erp.modules.reports.application.services.ReportPermissionPolicy;
 import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.definitions.ReportDatasetProvider;
 import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.model.DatasetDefinition;
 import org.springframework.beans.factory.ObjectProvider;
@@ -52,7 +53,11 @@ public class ReportCatalog {
         Map<LookupTypeEnum, List<FilterOptionDTO>> lookupCache = new EnumMap<>(LookupTypeEnum.class);
         return new ReportMetadataDTO(
                 datasets.values().stream()
-                        .map(dataset -> dataset.toMetadata(type -> resolveLookupOptions(type, lookupCache)))
+                        .filter(dataset -> ReportPermissionPolicy.canAccessDataset(dataset.datasetKey()))
+                        .map(dataset -> ReportPermissionPolicy.filterMetadata(
+                                dataset.datasetKey(),
+                                dataset.toMetadata(type -> resolveLookupOptions(type, lookupCache))
+                        ))
                         .toList()
         );
     }

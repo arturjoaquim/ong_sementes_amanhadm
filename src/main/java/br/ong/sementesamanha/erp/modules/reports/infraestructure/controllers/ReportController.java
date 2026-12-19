@@ -6,9 +6,11 @@ import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.Rep
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.ReportQueryRequestDTO;
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.SaveReportTemplateRequestDTO;
 import br.ong.sementesamanha.erp.modules.reports.application.dtos.ReportDtos.SavedReportTemplateDTO;
+import br.ong.sementesamanha.erp.modules.reports.application.services.ReportPermissionPolicy;
 import br.ong.sementesamanha.erp.modules.reports.application.services.ReportQueryService;
 import br.ong.sementesamanha.erp.modules.reports.application.services.ReportTemplateService;
 import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.ReportCatalog;
+import br.ong.sementesamanha.erp.modules.reports.infrastructure.persistence.model.DatasetDefinition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -64,8 +66,11 @@ public class ReportController {
         if (!"csv".equalsIgnoreCase(format)) {
             throw new IllegalArgumentException("Formato de exportação não suportado: " + format);
         }
-        // Valida dataset/colunas/filtros antes de iniciar o stream HTTP
-        catalog.getDataset(request.datasetKey());
+        // Valida dataset/colunas/filtros/permissoes antes de iniciar o stream HTTP
+        DatasetDefinition dataset = catalog.getDataset(request.datasetKey());
+        ReportPermissionPolicy.assertCanAccessDataset(dataset.datasetKey());
+        ReportPermissionPolicy.assertColumnsAllowed(dataset.datasetKey(), request.columns());
+        ReportPermissionPolicy.assertFiltersAllowed(dataset.datasetKey(), request.filters());
 
         Long userId = principal != null ? principal.getId() : null;
         String safeDataset = request.datasetKey().toLowerCase(Locale.ROOT);
