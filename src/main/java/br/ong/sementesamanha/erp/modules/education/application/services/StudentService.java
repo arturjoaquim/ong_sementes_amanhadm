@@ -12,7 +12,6 @@ import br.ong.sementesamanha.erp.modules.education.domain.entities.StudentGuardi
 import br.ong.sementesamanha.erp.modules.education.domain.filters.StudentFilter;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.IndividualPersonMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.StudentMapper;
-import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.LegalGuardianRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentGuardianRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.specifications.StudentSpecification;
@@ -29,20 +28,20 @@ public class StudentService {
 
     private final StudentRepository studentRepository;
     private final IndividualPersonService personService;
-    private final LegalGuardianRepository guardianRepository;
+    private final LegalGuardianService legalGuardianService;
     private final StudentGuardianRepository studentGuardianRepository;
     private final StudentMapper studentMapper;
     private final IndividualPersonMapper individualPersonMapper;
 
     public StudentService(StudentRepository studentRepository, 
                           IndividualPersonService personService,
-                          LegalGuardianRepository guardianRepository,
+                          LegalGuardianService legalGuardianService,
                           StudentGuardianRepository studentGuardianRepository,
                           StudentMapper studentMapper,
                           IndividualPersonMapper individualPersonMapper) {
         this.studentRepository = studentRepository;
         this.personService = personService;
-        this.guardianRepository = guardianRepository;
+        this.legalGuardianService = legalGuardianService;
         this.studentGuardianRepository = studentGuardianRepository;
         this.studentMapper = studentMapper;
         this.individualPersonMapper = individualPersonMapper;
@@ -69,6 +68,10 @@ public class StudentService {
 
     @Transactional
     public Student create(CreateStudentDTO dto) {
+        if (dto.guardians() == null || dto.guardians().isEmpty()) {
+            throw new BusinessException("O estudante deve possuir pelo menos um responsável legal.");
+        }
+
         IndividualPerson person = individualPersonMapper.toDomain(dto.person());
         IndividualPerson savedPerson = personService.create(person);
         
@@ -78,13 +81,8 @@ public class StudentService {
         
         Student savedStudent = studentRepository.save(student);
 
-        if (dto.guardians() == null || dto.guardians().isEmpty()) {
-            throw new BusinessException("O estudante deve possuir pelo menos um responsável legal.");
-        }
-
         for (CreateStudentGuardianDTO link : dto.guardians()) {
-            LegalGuardian guardian = guardianRepository.findById(link.guardianId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Responsável legal não encontrado com o id: " + link.guardianId()));
+            LegalGuardian guardian = legalGuardianService.resolveGuardian(link);
             
             StudentGuardian joinEntry = new StudentGuardian();
             joinEntry.setId(new StudentGuardianId(savedStudent.getId(), guardian.getId()));

@@ -8,7 +8,6 @@ import br.ong.sementesamanha.erp.modules.education.domain.entities.LegalGuardian
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Student;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.StudentGuardian;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.StudentGuardianId;
-import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.LegalGuardianRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentGuardianRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.StudentRepository;
 import org.springframework.stereotype.Service;
@@ -19,14 +18,14 @@ public class StudentGuardianService {
 
     private final StudentGuardianRepository studentGuardianRepository;
     private final StudentRepository studentRepository;
-    private final LegalGuardianRepository legalGuardianRepository;
+    private final LegalGuardianService legalGuardianService;
 
     public StudentGuardianService(StudentGuardianRepository studentGuardianRepository,
                                   StudentRepository studentRepository,
-                                  LegalGuardianRepository legalGuardianRepository) {
+                                  LegalGuardianService legalGuardianService) {
         this.studentGuardianRepository = studentGuardianRepository;
         this.studentRepository = studentRepository;
-        this.legalGuardianRepository = legalGuardianRepository;
+        this.legalGuardianService = legalGuardianService;
     }
 
     @Transactional
@@ -34,11 +33,10 @@ public class StudentGuardianService {
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Estudante não encontrado com o id: " + studentId));
         
-        LegalGuardian guardian = legalGuardianRepository.findById(dto.guardianId())
-                .orElseThrow(() -> new ResourceNotFoundException("Responsável legal não encontrado com o id: " + dto.guardianId()));
+        LegalGuardian guardian = legalGuardianService.resolveGuardian(dto);
 
         StudentGuardian sg = new StudentGuardian();
-        sg.setId(new StudentGuardianId(studentId, dto.guardianId()));
+        sg.setId(new StudentGuardianId(studentId, guardian.getId()));
         sg.setStudent(student);
         sg.setGuardian(guardian);
         sg.setKinshipId(dto.kinshipId());
