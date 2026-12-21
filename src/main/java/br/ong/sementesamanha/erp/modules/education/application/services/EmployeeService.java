@@ -1,6 +1,7 @@
 package br.ong.sementesamanha.erp.modules.education.application.services;
 
 import br.ong.sementesamanha.erp.shared.exceptions.BusinessException;
+import br.ong.sementesamanha.erp.shared.exceptions.ConflictException;
 import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
 
 import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
@@ -76,6 +77,8 @@ public class EmployeeService {
             throw new BusinessException("É obrigatório vincular um usuário do sistema ao funcionário.");
         }
 
+        validateUniqueSystemUserLink(dto.systemUserId(), null);
+
         User systemUser = userRepository.findById(dto.systemUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário do sistema não encontrado com o id: " + dto.systemUserId()));
 
@@ -103,6 +106,7 @@ public class EmployeeService {
         }
 
         if (dto.systemUserId() != null) {
+            validateUniqueSystemUserLink(dto.systemUserId(), id);
             User user = userRepository.findById(dto.systemUserId())
                     .orElseThrow(() -> new ResourceNotFoundException("Usuário do sistema não encontrado com o id: " + dto.systemUserId()));
             existingEmployee.setSystemUser(user);
@@ -113,6 +117,14 @@ public class EmployeeService {
         }
 
         return employeeRepository.save(existingEmployee);
+    }
+
+    private void validateUniqueSystemUserLink(Long systemUserId, Long currentEmployeeId) {
+        employeeRepository.findBySystemUserId(systemUserId)
+                .filter(existing -> !existing.getId().equals(currentEmployeeId))
+                .ifPresent(existing -> {
+                    throw new ConflictException("Este usuário do sistema já está vinculado a outro funcionário.");
+                });
     }
 
     @Transactional

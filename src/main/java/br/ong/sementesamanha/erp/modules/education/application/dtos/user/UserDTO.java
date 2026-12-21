@@ -8,9 +8,15 @@ public record UserDTO(
         String username,
         boolean active,
         List<AccessGroupDTO> accessGroups,
-        List<String> policies
+        List<String> policies,
+        Long employeeId,
+        String employeeName
 ) {
     public UserDTO(Long id, String username, boolean active, List<AccessGroupDTO> accessGroups) {
-        this(id, username, active, accessGroups, Collections.emptyList());
+        this(id, username, active, accessGroups, Collections.emptyList(), null, null);
+    }
+
+    public UserDTO(Long id, String username, boolean active, List<AccessGroupDTO> accessGroups, List<String> policies) {
+        this(id, username, active, accessGroups, policies, null, null);
     }
 }
