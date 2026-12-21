@@ -13,4 +13,6 @@ public interface WorkshopEnrollmentRepository extends JpaRepository<WorkshopEnro
     Optional<WorkshopEnrollment> findByStudentIdAndWorkshopId(Long studentId, Long workshopId);
 
     Page<WorkshopEnrollment> findByWorkshopIdOrderByCreatedAtDesc(Long workshopId, Pageable pageable);
+
+    Page<WorkshopEnrollment> findByStudentIdAndActiveTrueOrderByCreatedAtDesc(Long studentId, Pageable pageable);
 }

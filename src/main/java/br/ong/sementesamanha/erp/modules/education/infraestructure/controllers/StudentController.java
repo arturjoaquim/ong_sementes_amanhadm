@@ -1,9 +1,12 @@
 package br.ong.sementesamanha.erp.modules.education.infraestructure.controllers;
 
 import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.common.PagedResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.CreateStudentDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.student.StudentAttendedSessionDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.StudentDetailsResponseDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.StudentPreviewResponseDTO;
+import br.ong.sementesamanha.erp.modules.education.application.dtos.student.StudentWorkshopDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.student.UpdateStudentDTO;
 import br.ong.sementesamanha.erp.modules.education.application.services.StudentService;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.Student;
@@ -41,6 +44,26 @@ class StudentController {
         return studentService.getStudentDetails(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{id}/workshops")
+    @PreAuthorize("hasRole('VISUALIZAR_ALUNOS')")
+    public PagedResponseDTO<StudentWorkshopDTO> getStudentWorkshops(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return studentService.getStudentWorkshops(id, PagedResponseDTO.toPageRequest(page, size));
+    }
+
+    @GetMapping("/{id}/attended-sessions")
+    @PreAuthorize("hasRole('VISUALIZAR_ALUNOS')")
+    public PagedResponseDTO<StudentAttendedSessionDTO> getStudentAttendedSessions(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return studentService.getStudentAttendedSessions(id, PagedResponseDTO.toPageRequest(page, size));
     }
 
     @PostMapping
