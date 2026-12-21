@@ -154,7 +154,7 @@ public class StudentService {
                 dto.registrationOriginId(),
                 dto.accompaniedStatus(),
                 canViewPersonal ? dto.transportGuardianName() : null,
-                canViewPersonal ? dto.emergencyContact() : null,
+                dto.emergencyContact(),
                 dto.notes(),
                 canViewSensitive ? dto.healthData() : null,
                 canViewSensitive ? dto.dwellingCondition() : null,
