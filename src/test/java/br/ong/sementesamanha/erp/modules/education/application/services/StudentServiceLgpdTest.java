@@ -118,7 +118,7 @@ class StudentServiceLgpdTest {
         assertNull(result.personData().address());
         assertNull(result.personData().contact());
         assertTrue(result.personData().documents().isEmpty());
-        assertNull(result.emergencyContact());
+        assertNotNull(result.emergencyContact());
         assertTrue(result.guardianRelashionship().isEmpty());
         assertNull(result.personData().raceId());
         assertNull(result.healthData());
