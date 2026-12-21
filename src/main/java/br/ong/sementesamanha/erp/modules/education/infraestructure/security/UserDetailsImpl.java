@@ -7,6 +7,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class UserDetailsImpl implements UserDetails {
 
@@ -26,7 +27,14 @@ public class UserDetailsImpl implements UserDetails {
             return java.util.Collections.emptyList();
         }
         return user.getGroups().stream()
-                .map(group -> new SimpleGrantedAuthority("ROLE_" + group.getName().toUpperCase()))
+                .flatMap(group -> {
+                    if (group.getPolicies() != null && !group.getPolicies().isEmpty()) {
+                        return group.getPolicies().stream()
+                                .map(policy -> new SimpleGrantedAuthority("ROLE_" + policy.getName().toUpperCase()));
+                    }
+                    return Stream.of(new SimpleGrantedAuthority("ROLE_" + group.getName().toUpperCase()));
+                })
+                .distinct()
                 .collect(Collectors.toList());
     }
 

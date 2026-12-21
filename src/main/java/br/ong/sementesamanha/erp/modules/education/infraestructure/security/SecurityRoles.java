@@ -31,12 +31,18 @@ public final class SecurityRoles {
 
     public static final String VISUALIZAR_OFICINAS = "VISUALIZAR_OFICINAS";
     public static final String GERENCIAR_OFICINAS = "GERENCIAR_OFICINAS";
+    public static final String INATIVAR_OFICINAS = "INATIVAR_OFICINAS";
+    public static final String MATRICULAR_OFICINAS = "MATRICULAR_OFICINAS";
     public static final String CRIAR_E_EDITAR_SESSOES_PROPRIAS = "CRIAR_E_EDITAR_SESSOES_PROPRIAS";
     public static final String INATIVAR_SESSOES = "INATIVAR_SESSOES";
     public static final String REGISTRAR_PRESENCAS = "REGISTRAR_PRESENCAS";
+    public static final String REGISTRAR_PRESENCAS_SESSOES_PROPRIAS = "REGISTRAR_PRESENCAS_SESSOES_PROPRIAS";
 
     public static final String VISUALIZAR_FUNCIONARIOS = "VISUALIZAR_FUNCIONARIOS";
     public static final String GERENCIAR_FUNCIONARIOS = "GERENCIAR_FUNCIONARIOS";
+
+    public static final String VISUALIZAR_USUARIOS = "VISUALIZAR_USUARIOS";
+    public static final String GERENCIAR_USUARIOS = "GERENCIAR_USUARIOS";
 
     public static final String VISUALIZAR_RELATORIOS = "VISUALIZAR_RELATORIOS";
     public static final String GERENCIAR_MODELOS_RELATORIOS = "GERENCIAR_MODELOS_RELATORIOS";

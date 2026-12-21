@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/access-groups")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('VISUALIZAR_USUARIOS', 'GERENCIAR_USUARIOS')")
 public class AccessGroupController {
 
     private final AccessGroupService accessGroupService;

@@ -119,13 +119,11 @@ public class WorkshopService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Sessão não encontrada com o id: " + sessionId));
 
-        if (SecurityRoles.getAuthenticatedUser() != null
-                && !SecurityRoles.hasAnyRole(SecurityRoles.GERENCIAR_OFICINAS)) {
-            Long currentUserId = SecurityRoles.getCurrentUserId();
-            if (currentUserId == null || !currentUserId.equals(session.getCreatedBy())) {
-                throw new AccessDeniedException("Você só pode editar sessões criadas por você.");
-            }
-        }
+        requireSessionPermission(
+                session,
+                SecurityRoles.GERENCIAR_OFICINAS,
+                "Você só pode editar sessões criadas por você."
+        );
 
         if (dto.description() != null && !dto.description().isBlank()) {
             session.setDescription(dto.description());
@@ -153,6 +151,12 @@ public class WorkshopService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Sessão não encontrada com o id: " + sessionId));
 
+        requireSessionPermission(
+                session,
+                SecurityRoles.REGISTRAR_PRESENCAS,
+                "Você só pode subir lista de presença em sessões criadas por você."
+        );
+
         String oldLink = session.getAttendanceListLink();
         String newLink = fileStorageService.uploadAttendanceList(sessionId, file);
 
@@ -166,11 +170,21 @@ public class WorkshopService {
     @Transactional(readOnly = true)
     public String getAttendanceListDownloadUrl(Long sessionId) {
         String link = findSessionAttendanceListLink(sessionId);
-        if (isExternalHttpUrl(link)) {
-            return link;
+        if (!isExternalHttpUrl(link)) {
+            return fileStorageService.generateDownloadUrl(link, "lista-presenca-sessao-" + sessionId);
         }
 
-        return fileStorageService.generateDownloadUrl(link, "lista-presenca-sessao-" + sessionId);
+        return link;
+    }
+
+    private void requireSessionPermission(WorkshopSession session, String globalPolicy, String deniedMessage) {
+        if (SecurityRoles.getAuthenticatedUser() != null
+                && !SecurityRoles.hasAnyRole(globalPolicy)) {
+            Long currentUserId = SecurityRoles.getCurrentUserId();
+            if (currentUserId == null || !currentUserId.equals(session.getCreatedBy())) {
+                throw new AccessDeniedException(deniedMessage);
+            }
+        }
     }
 
     @Transactional(readOnly = true)
@@ -231,6 +245,12 @@ public class WorkshopService {
     public void updateSessionPresences(Long sessionId, List<Long> studentIds) {
         WorkshopSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada com o id: " + sessionId));
+
+        requireSessionPermission(
+                session,
+                SecurityRoles.REGISTRAR_PRESENCAS,
+                "Você só pode registrar presenças em sessões criadas por você."
+        );
 
         // Limpar presenças existentes (ou atualizar, mas limpar e recriar é mais simples para lista completa)
         session.getParticipants().clear();
