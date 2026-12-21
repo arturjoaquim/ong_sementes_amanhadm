@@ -5,6 +5,9 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Entity
 @Table(name = "grupos_acesso", schema = "sistema")
 @Getter
@@ -19,4 +22,13 @@ public class AccessGroup extends Auditable {
 
     @Column(name = "descricao")
     private String description;
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "grupos_acesso_policies",
+            schema = "sistema",
+            joinColumns = @JoinColumn(name = "grupo_id"),
+            inverseJoinColumns = @JoinColumn(name = "policy_id")
+    )
+    private Set<Policy> policies = new HashSet<>();
 }

@@ -15,7 +15,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/users")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('VISUALIZAR_USUARIOS', 'GERENCIAR_USUARIOS')")
 public class UserController {
 
     private final UserService userService;
@@ -38,12 +38,14 @@ public class UserController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('GERENCIAR_USUARIOS')")
     public ResponseEntity<UserDTO> create(@RequestBody CreateUserDTO dto) {
         UserDTO createdUser = userService.create(dto);
         return ResponseEntity.created(URI.create("/users/" + createdUser.id())).body(createdUser);
     }
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasRole('GERENCIAR_USUARIOS')")
     public ResponseEntity<UserDTO> update(
             @PathVariable Long id,
             @RequestBody UpdateUserDTO dto,

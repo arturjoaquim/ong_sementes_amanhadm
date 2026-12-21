@@ -95,7 +95,7 @@ public class WorkshopController {
     }
 
     @PostMapping(value = "/sessions/{sessionId}/attendance-list", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasRole('REGISTRAR_PRESENCAS')")
+    @PreAuthorize("hasAnyRole('REGISTRAR_PRESENCAS', 'REGISTRAR_PRESENCAS_SESSOES_PROPRIAS')")
     public ResponseEntity<WorkshopSessionResponseDTO> uploadAttendanceList(
             @PathVariable Long sessionId,
             @RequestParam("file") MultipartFile file) {
@@ -131,21 +131,21 @@ public class WorkshopController {
     }
 
     @PostMapping("/{workshopId}/enrollments")
-    @PreAuthorize("hasRole('GERENCIAR_OFICINAS')")
+    @PreAuthorize("hasRole('MATRICULAR_OFICINAS')")
     public ResponseEntity<Void> enrollStudent(@PathVariable Long workshopId, @RequestBody EnrollStudentDTO dto) {
         service.enrollStudent(workshopId, dto.studentId());
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{workshopId}/enrollments/{studentId}")
-    @PreAuthorize("hasRole('GERENCIAR_OFICINAS')")
+    @PreAuthorize("hasRole('MATRICULAR_OFICINAS')")
     public ResponseEntity<Void> unenrollStudent(@PathVariable Long workshopId, @PathVariable Long studentId) {
         service.unenrollStudent(workshopId, studentId);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/sessions/{sessionId}/presences")
-    @PreAuthorize("hasRole('REGISTRAR_PRESENCAS')")
+    @PreAuthorize("hasAnyRole('REGISTRAR_PRESENCAS', 'REGISTRAR_PRESENCAS_SESSOES_PROPRIAS')")
     public ResponseEntity<Void> updateSessionPresences(@PathVariable Long sessionId, @RequestBody UpdatePresencesDTO dto) {
         service.updateSessionPresences(sessionId, dto.studentIds());
         return ResponseEntity.ok().build();
@@ -159,7 +159,7 @@ public class WorkshopController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('GERENCIAR_OFICINAS')")
+    @PreAuthorize("hasRole('INATIVAR_OFICINAS')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();

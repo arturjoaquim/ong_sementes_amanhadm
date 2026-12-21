@@ -124,4 +124,20 @@ class WorkshopServiceSessionAuthorizationTest {
         assertFalse(session.isActive());
         verify(sessionRepository).save(session);
     }
+
+    @Test
+    void professorCannotUpdatePresencesOnAnotherUsersSession() {
+        authenticate(10L, SecurityRoles.REGISTRAR_PRESENCAS_SESSOES_PROPRIAS);
+
+        WorkshopSession session = new WorkshopSession();
+        session.setId(5L);
+        session.setCreatedBy(99L);
+        session.setParticipants(new java.util.ArrayList<>());
+        when(sessionRepository.findById(5L)).thenReturn(Optional.of(session));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> workshopService.updateSessionPresences(5L, java.util.Collections.emptyList())
+        );
+    }
 }
