@@ -3,6 +3,7 @@ package br.ong.sementesamanha.erp.modules.education.infraestructure.mappers;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.AccessGroupDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.PolicyDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UserDTO;
+import br.ong.sementesamanha.erp.modules.education.domain.entities.Employee;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.User;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +20,10 @@ public class UserMapper {
     }
 
     public UserDTO toDTO(User entity) {
+        return toDTO(entity, null);
+    }
+
+    public UserDTO toDTO(User entity, Employee linkedEmployee) {
         if (entity == null) return null;
         List<AccessGroupDTO> groups = entity.getGroups() != null
                 ? entity.getGroups().stream().map(accessGroupMapper::toDTO).toList()
@@ -31,12 +36,19 @@ public class UserMapper {
                 .sorted()
                 .toList();
 
+        Long employeeId = linkedEmployee != null ? linkedEmployee.getId() : null;
+        String employeeName = (linkedEmployee != null && linkedEmployee.getPerson() != null)
+                ? linkedEmployee.getPerson().getPersonName()
+                : null;
+
         return new UserDTO(
                 entity.getId(),
                 entity.getLogin(),
                 entity.isActive(),
                 groups,
-                policies
+                policies,
+                employeeId,
+                employeeName
         );
     }
 
