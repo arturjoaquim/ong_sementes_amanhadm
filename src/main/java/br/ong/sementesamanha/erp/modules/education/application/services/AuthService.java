@@ -4,8 +4,10 @@ import br.ong.sementesamanha.erp.shared.exceptions.ResourceNotFoundException;
 
 import br.ong.sementesamanha.erp.modules.education.application.dtos.auth.LoginDTO;
 import br.ong.sementesamanha.erp.modules.education.application.dtos.user.UserDTO;
+import br.ong.sementesamanha.erp.modules.education.domain.entities.Employee;
 import br.ong.sementesamanha.erp.modules.education.domain.entities.User;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.UserMapper;
+import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.EmployeeRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -23,17 +25,20 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
+    private final EmployeeRepository employeeRepository;
     private final SecurityContextRepository securityContextRepository;
     private final UserMapper userMapper;
     private final LoginAttemptService loginAttemptService;
 
     public AuthService(AuthenticationManager authenticationManager, 
                        UserRepository userRepository,
+                       EmployeeRepository employeeRepository,
                        SecurityContextRepository securityContextRepository,
                        UserMapper userMapper,
                        LoginAttemptService loginAttemptService) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
+        this.employeeRepository = employeeRepository;
         this.securityContextRepository = securityContextRepository;
         this.userMapper = userMapper;
         this.loginAttemptService = loginAttemptService;
@@ -64,7 +69,7 @@ public class AuthService {
 
         User loggedUser = userRepository.findByLogin(login)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado após autenticação."));
-        return userMapper.toDTO(loggedUser);
+        return toUserDtoWithEmployee(loggedUser);
     }
 
     private static String extractClientIp(HttpServletRequest request) {
@@ -81,6 +86,11 @@ public class AuthService {
     public UserDTO getCurrentUser(String login) {
         User loggedUser = userRepository.findByLogin(login)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado: " + login));
-        return userMapper.toDTO(loggedUser);
+        return toUserDtoWithEmployee(loggedUser);
+    }
+
+    private UserDTO toUserDtoWithEmployee(User user) {
+        Employee linkedEmployee = employeeRepository.findBySystemUserId(user.getId()).orElse(null);
+        return userMapper.toDTO(user, linkedEmployee);
     }
 }
