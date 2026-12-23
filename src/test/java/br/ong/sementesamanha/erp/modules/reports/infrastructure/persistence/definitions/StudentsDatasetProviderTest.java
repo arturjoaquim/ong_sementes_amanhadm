@@ -38,4 +38,21 @@ class StudentsDatasetProviderTest {
         assertTrue(sql.contains("3º Ano - Ensino Médio"));
         assertTrue(sql.contains("WHERE NOT EXISTS"));
     }
+
+    @Test
+    void shouldDefineAll27UfsInV11AndProjectUfInStudentsDataset() throws IOException {
+        var migrationResource = new ClassPathResource("db/migration/V11__criar_lookup_ufs.sql");
+        assertTrue(migrationResource.exists(), "Migration V11__criar_lookup_ufs.sql must exist");
+
+        String sql = migrationResource.getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS lookup.ufs"));
+        assertTrue(sql.contains("('São Paulo', 'SP')"));
+        assertTrue(sql.contains("('Tocantins', 'TO')"));
+
+        var dataset = new StudentsDatasetProvider().getDataset();
+        var ufColumn = dataset.columns().get("uf");
+        assertNotNull(ufColumn);
+        assertEquals("uf.sigla", ufColumn.sqlExpression());
+        assertTrue(dataset.fromClause().contains("LEFT JOIN lookup.ufs uf ON uf.id = pe.uf_id"));
+    }
 }

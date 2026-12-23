@@ -18,7 +18,8 @@ public enum LookupTypeEnum {
     RACE("racas", Mappers.SIMPLE),
     MARITAL_STATUS("estados_civis", Mappers.SIMPLE),
     DOMICILE_TYPE("tipos_domicilio", Mappers.DESCRIPTION),
-    MEDICAL_LOCATION("locais_acompanhamento_medico", Mappers.DESCRIPTION);
+    MEDICAL_LOCATION("locais_acompanhamento_medico", Mappers.DESCRIPTION),
+    UF("ufs", Mappers.SIGLA);
 
     private final String tableName;
     private final RowMapper<LookupDTO> rowMapper;

@@ -18,7 +18,7 @@ public class PersonAddressMapper {
         domain.setNeighborhood(dto.neighborhood());
         domain.setCity(dto.city());
         domain.setComplement(dto.complement());
-        domain.setUf(dto.uf());
+        domain.setUfId(dto.ufId());
         return domain;
     }
 
@@ -31,7 +31,7 @@ public class PersonAddressMapper {
         if (dto.neighborhood() != null) domain.setNeighborhood(dto.neighborhood());
         if (dto.city() != null) domain.setCity(dto.city());
         if (dto.complement() != null) domain.setComplement(dto.complement());
-        if (dto.uf() != null) domain.setUf(dto.uf());
+        if (dto.ufId() != null) domain.setUfId(dto.ufId());
     }
 
     public PersonAddressDTO toDTO(PersonAddress domain) {
@@ -43,7 +43,7 @@ public class PersonAddressMapper {
             domain.getNeighborhood(),
             domain.getCity(),
             domain.getComplement(),
-            domain.getUf()
+            domain.getUfId()
         );
     }
 }

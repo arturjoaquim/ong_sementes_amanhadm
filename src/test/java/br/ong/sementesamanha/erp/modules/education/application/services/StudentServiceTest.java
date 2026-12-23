@@ -112,12 +112,13 @@ class StudentServiceTest {
     @Test
     void createShouldRejectWhenAnyAddressFieldIsMissingOrBlank() {
         List<PersonAddressDTO> invalidAddresses = List.of(
-                new PersonAddressDTO(" ", "10", "Rua A", "Centro", "São Paulo", null, "SP"),
-                new PersonAddressDTO("01001-000", "10", "", "Centro", "São Paulo", null, "SP"),
-                new PersonAddressDTO("01001-000", "", "Rua A", "Centro", "São Paulo", null, "SP"),
-                new PersonAddressDTO("01001-000", "10", "Rua A", "", "São Paulo", null, "SP"),
-                new PersonAddressDTO("01001-000", "10", "Rua A", "Centro", "", null, "SP"),
-                new PersonAddressDTO("01001-000", "10", "Rua A", "Centro", "São Paulo", null, "")
+                new PersonAddressDTO(" ", "10", "Rua A", "Centro", "São Paulo", null, 25L),
+                new PersonAddressDTO("01001-000", "10", "", "Centro", "São Paulo", null, 25L),
+                new PersonAddressDTO("01001-000", "", "Rua A", "Centro", "São Paulo", null, 25L),
+                new PersonAddressDTO("01001-000", "10", "Rua A", "", "São Paulo", null, 25L),
+                new PersonAddressDTO("01001-000", "10", "Rua A", "Centro", "", null, 25L),
+                new PersonAddressDTO("01001-000", "10", "Rua A", "Centro", "São Paulo", null, null),
+                new PersonAddressDTO("01001-000", "10", "Rua A", "Centro", "São Paulo", null, 0L)
         );
 
         IndividualPersonDTO basePerson = validPerson();
@@ -217,7 +218,7 @@ class StudentServiceTest {
                 null,
                 1L,
                 1L,
-                new PersonAddressDTO("01001-000", "100", "Rua das Flores", "Centro", "São Paulo", null, "SP"),
+                new PersonAddressDTO("01001-000", "100", "Rua das Flores", "Centro", "São Paulo", null, 25L),
                 null,
                 new PersonEducationDTO("E.E. Modelo", 1L, 5L, 1L),
                 List.of(
