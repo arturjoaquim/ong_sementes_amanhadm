@@ -2,10 +2,13 @@ package br.ong.sementesamanha.erp.modules.education.infraestructure.specificatio
 
 import br.ong.sementesamanha.erp.modules.education.domain.entities.*;
 import br.ong.sementesamanha.erp.modules.education.domain.filters.StudentFilter;
+import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.jdbc.GlobalSearchJdbcRepository;
 import jakarta.persistence.criteria.Fetch;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
@@ -16,9 +19,44 @@ import java.util.List;
 
 public class StudentSpecification {
 
+    private static final int MIN_SEARCH_LENGTH = 2;
+
     public static Specification<Student> withFilter(StudentFilter filter) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
+
+            if (filter.getSearch() != null && filter.getSearch().trim().length() >= MIN_SEARCH_LENGTH) {
+                String pattern = GlobalSearchJdbcRepository.toContainsPattern(filter.getSearch().trim().toLowerCase());
+
+                Predicate studentNameMatch = criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("person").get("personName")),
+                        pattern,
+                        '\\'
+                );
+                Predicate transportRespMatch = criteriaBuilder.like(
+                        criteriaBuilder.lower(criteriaBuilder.coalesce(root.get("transportResponsibleName"), "")),
+                        pattern,
+                        '\\'
+                );
+
+                Subquery<Long> guardianSubquery = query.subquery(Long.class);
+                Root<StudentGuardian> sgRoot = guardianSubquery.from(StudentGuardian.class);
+                guardianSubquery.select(criteriaBuilder.literal(1L));
+                guardianSubquery.where(
+                        criteriaBuilder.equal(sgRoot.get("student").get("id"), root.get("id")),
+                        criteriaBuilder.like(
+                                criteriaBuilder.lower(sgRoot.get("guardian").get("person").get("personName")),
+                                pattern,
+                                '\\'
+                        )
+                );
+
+                predicates.add(criteriaBuilder.or(
+                        studentNameMatch,
+                        transportRespMatch,
+                        criteriaBuilder.exists(guardianSubquery)
+                ));
+            }
 
             if (filter.getStudentName() != null && !filter.getStudentName().isEmpty()) {
                 predicates.add(criteriaBuilder.like(

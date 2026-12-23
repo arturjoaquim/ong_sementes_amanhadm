@@ -4,6 +4,7 @@ import lombok.Data;
 
 @Data
 public class StudentFilter {
+    private String search;
     private String studentName;
     private String guardianName;
     private Integer minAge;

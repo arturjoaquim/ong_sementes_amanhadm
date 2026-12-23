@@ -15,6 +15,7 @@ import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.UserM
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.AccessGroupRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.EmployeeRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.UserRepository;
+import br.ong.sementesamanha.erp.modules.education.infraestructure.specifications.UserSpecification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -58,7 +59,14 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public PagedResponseDTO<UserDTO> findAll(Pageable pageable) {
-        Page<User> usersPage = userRepository.findAll(pageable);
+        return findAll(null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<UserDTO> findAll(String search, Pageable pageable) {
+        Page<User> usersPage = (search != null && search.trim().length() >= GlobalSearchService.MIN_QUERY_LENGTH)
+                ? userRepository.findAll(UserSpecification.withSearch(search), pageable)
+                : userRepository.findAll(pageable);
         List<Long> userIds = usersPage.getContent().stream()
                 .map(User::getId)
                 .toList();

@@ -31,10 +31,11 @@ public class UserController {
 
     @GetMapping
     public ResponseEntity<PagedResponseDTO<UserDTO>> getAll(
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        return ResponseEntity.ok(userService.findAll(PagedResponseDTO.toPageRequest(page, size)));
+        return ResponseEntity.ok(userService.findAll(search, PagedResponseDTO.toPageRequest(page, size)));
     }
 
     @GetMapping("/{id}")
