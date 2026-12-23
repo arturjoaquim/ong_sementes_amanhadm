@@ -7,5 +7,5 @@ public record PersonAddressDTO(
     String neighborhood,
     String city,
     String complement,
-    String uf
+    Long ufId
 ) {}

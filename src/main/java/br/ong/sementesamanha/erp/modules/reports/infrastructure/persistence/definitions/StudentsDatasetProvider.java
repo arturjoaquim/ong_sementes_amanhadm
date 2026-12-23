@@ -58,6 +58,7 @@ public class StudentsDatasetProvider implements ReportDatasetProvider {
                 LEFT JOIN lookup.status_ensino se ON se.id = esc.status_ensino_id
                 LEFT JOIN lookup.periodos pe_esc ON pe_esc.id = esc.periodo_id
                 LEFT JOIN pessoas.enderecos pe ON pe.id = (SELECT MIN(pe2.id) FROM pessoas.enderecos pe2 WHERE pe2.pessoa_id = c.id)
+                LEFT JOIN lookup.ufs uf ON uf.id = pe.uf_id
                 LEFT JOIN pessoas.contatos pc ON pc.id = (SELECT MIN(pc2.id) FROM pessoas.contatos pc2 WHERE pc2.pessoa_id = c.id)
                 LEFT JOIN academico.prontuarios_saude ps ON ps.id = (SELECT MIN(ps2.id) FROM academico.prontuarios_saude ps2 WHERE ps2.aluno_id = a.id)
                 LEFT JOIN academico.condicoes_domiciliares cd ON cd.id = (SELECT MIN(cd2.id) FROM academico.condicoes_domiciliares cd2 WHERE cd2.aluno_id = a.id)
@@ -88,6 +89,7 @@ public class StudentsDatasetProvider implements ReportDatasetProvider {
                         new ColumnDefinition("taxaFrequencia", "Frequência nas Oficinas (%)", ColumnType.NUMBER, true, ATTENDANCE_RATE_EXPR),
                         new ColumnDefinition("bairro", "Bairro", ColumnType.STRING, true, "pe.bairro"),
                         new ColumnDefinition("cidade", "Cidade", ColumnType.STRING, true, "pe.cidade_nome"),
+                        new ColumnDefinition("uf", "UF", ColumnType.STRING, true, "uf.sigla"),
                         new ColumnDefinition("celular", "Celular", ColumnType.STRING, false, "pc.celular"),
                         new ColumnDefinition("possuiWhatsapp", "WhatsApp", ColumnType.BOOLEAN, true, "pc.possui_whatsapp"),
                         new ColumnDefinition("dataMatricula", "Data Matrícula", ColumnType.DATE, true, "a.data_matricula"),

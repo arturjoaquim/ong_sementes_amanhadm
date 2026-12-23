@@ -60,7 +60,7 @@ class StudentServiceLgpdTest {
                 1L,
                 2L,
                 1L,
-                new PersonAddressDTO("Rua A", "10", null, "Centro", "SP", "SP", "01000-000"),
+                new PersonAddressDTO("Rua A", "10", null, "Centro", "SP", null, 25L),
                 new PersonContactDTO("11999999999", "joao@example.com", false, null),
                 new PersonEducationDTO("Escola X", 1L, 1L, 1L),
                 List.of(new PersonDocumentDTO(1L, 1L, "12345678901", null, true))

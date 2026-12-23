@@ -33,8 +33,8 @@ public class PersonAddress extends Auditable {
     @Column(name = "cidade_nome")
     private String city;
 
-    @Column(name = "uf_sigla", columnDefinition = "bpchar(2)")
-    private String uf;
+    @Column(name = "uf_id")
+    private Long ufId;
 
     @Column(name = "complemento")
     private String complement;

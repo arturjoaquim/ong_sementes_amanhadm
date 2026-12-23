@@ -287,7 +287,10 @@ public class StudentService {
         requireNotBlank(address.streetNumber(), "O número do endereço é obrigatório.");
         requireNotBlank(address.neighborhood(), "O bairro é obrigatório.");
         requireNotBlank(address.city(), "A cidade é obrigatória.");
-        requireNotBlank(address.uf(), "O estado (UF) é obrigatório.");
+        requireNonNull(address.ufId(), "O estado (UF) é obrigatório.");
+        if (address.ufId() <= 0) {
+            throw new BusinessException("O estado (UF) é inválido.");
+        }
     }
 
     private void validateEnrollmentData(StudentAbstractDTO studentData) {
