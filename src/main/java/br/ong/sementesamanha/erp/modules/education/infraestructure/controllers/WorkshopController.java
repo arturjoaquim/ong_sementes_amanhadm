@@ -32,10 +32,11 @@ public class WorkshopController {
     @GetMapping("/preview")
     @PreAuthorize("hasRole('VISUALIZAR_OFICINAS')")
     public ResponseEntity<PagedResponseDTO<WorkshopPreviewResponseDTO>> getAllPreviews(
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        return ResponseEntity.ok(service.getAllPreviews(PagedResponseDTO.toPageRequest(page, size)));
+        return ResponseEntity.ok(service.getAllPreviews(search, PagedResponseDTO.toPageRequest(page, size)));
     }
 
     @GetMapping("/{id}/sessions")

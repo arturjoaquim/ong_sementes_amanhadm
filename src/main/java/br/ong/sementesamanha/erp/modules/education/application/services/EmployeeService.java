@@ -16,6 +16,7 @@ import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.Emplo
 import br.ong.sementesamanha.erp.modules.education.infraestructure.mappers.IndividualPersonMapper;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.EmployeeRepository;
 import br.ong.sementesamanha.erp.modules.education.infraestructure.repositories.UserRepository;
+import br.ong.sementesamanha.erp.modules.education.infraestructure.specifications.EmployeeSpecification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -62,9 +63,15 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public PagedResponseDTO<EmployeePreviewResponseDTO> getAllPreviews(Pageable pageable) {
-        Page<EmployeePreviewResponseDTO> page = employeeRepository.findAll(pageable)
-                .map(employeeMapper::toPreview);
-        return PagedResponseDTO.from(page);
+        return getAllPreviews(null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<EmployeePreviewResponseDTO> getAllPreviews(String search, Pageable pageable) {
+        Page<Employee> resultPage = (search != null && search.trim().length() >= GlobalSearchService.MIN_QUERY_LENGTH)
+                ? employeeRepository.findAll(EmployeeSpecification.withSearch(search), pageable)
+                : employeeRepository.findAll(pageable);
+        return PagedResponseDTO.from(resultPage.map(employeeMapper::toPreview));
     }
 
     @Transactional

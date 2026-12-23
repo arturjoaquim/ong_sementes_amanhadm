@@ -30,10 +30,11 @@ public class EmployeeController {
     @GetMapping("/preview")
     @PreAuthorize("hasRole('VISUALIZAR_FUNCIONARIOS')")
     public ResponseEntity<PagedResponseDTO<EmployeePreviewResponseDTO>> getAllPreviews(
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        return ResponseEntity.ok(service.getAllPreviews(PagedResponseDTO.toPageRequest(page, size)));
+        return ResponseEntity.ok(service.getAllPreviews(search, PagedResponseDTO.toPageRequest(page, size)));
     }
 
     @GetMapping("/{id}")

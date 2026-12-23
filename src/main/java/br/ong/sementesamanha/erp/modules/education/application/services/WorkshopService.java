@@ -57,9 +57,15 @@ public class WorkshopService {
 
     @Transactional(readOnly = true)
     public PagedResponseDTO<WorkshopPreviewResponseDTO> getAllPreviews(Pageable pageable) {
-        Page<WorkshopPreviewResponseDTO> page = workshopRepository.findAll(pageable)
-                .map(workshopMapper::toPreview);
-        return PagedResponseDTO.from(page);
+        return getAllPreviews(null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<WorkshopPreviewResponseDTO> getAllPreviews(String search, Pageable pageable) {
+        Page<Workshop> resultPage = (search != null && search.trim().length() >= GlobalSearchService.MIN_QUERY_LENGTH)
+                ? workshopRepository.findByNameContainingIgnoreCase(search.trim(), pageable)
+                : workshopRepository.findAll(pageable);
+        return PagedResponseDTO.from(resultPage.map(workshopMapper::toPreview));
     }
 
     @Transactional(readOnly = true)
