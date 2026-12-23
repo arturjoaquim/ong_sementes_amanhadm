@@ -67,11 +67,11 @@ public class SecurityConfig {
             .csrf(csrf -> csrf
                 .csrfTokenRepository(tokenRepository)
                 .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
-                .ignoringRequestMatchers("/auth/login", "/auth/forgot-password", "/auth/reset-password")
+                .ignoringRequestMatchers("/auth/login")
             )
             .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/auth/login", "/auth/forgot-password", "/auth/reset-password").permitAll()
+                .requestMatchers("/auth/login").permitAll()
                 .anyRequest().authenticated()
             )
             // Configura o repositório de contexto para usar sessão
