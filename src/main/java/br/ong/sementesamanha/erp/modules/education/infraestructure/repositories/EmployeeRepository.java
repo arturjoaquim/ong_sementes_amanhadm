@@ -14,6 +14,9 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     @EntityGraph(attributePaths = {"person"})
     Optional<Employee> findBySystemUserId(Long userId);
 
+    @EntityGraph(attributePaths = {"person", "person.basePerson", "person.basePerson.contact", "systemUser"})
+    Optional<Employee> findByPersonBasePersonContactEmailIgnoreCaseAndSystemUserIsNotNull(String email);
+
     @EntityGraph(attributePaths = {"person"})
     List<Employee> findAllBySystemUserIdIn(Collection<Long> userIds);
 
