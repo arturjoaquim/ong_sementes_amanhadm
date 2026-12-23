@@ -22,6 +22,9 @@ public class User extends Auditable {
     @Column(name = "login")
     private String login;
 
+    @Column(name = "email", length = 150)
+    private String email;
+
     @Column(name = "senha_hash")
     private String passwordHash;
 

@@ -102,6 +102,7 @@ public class UserService {
 
         User user = new User();
         user.setLogin(normalizedLogin);
+        user.setEmail(dto.email().trim().toLowerCase());
         user.setPasswordHash(passwordEncoder.encode(generatedPassword));
         user.setActive(true);
 
